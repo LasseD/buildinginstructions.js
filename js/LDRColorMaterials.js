@@ -35,7 +35,7 @@ Colors.getColor4 = function(colorID) {
         return colorObject[key];
     }
     
-    let color = new THREE.Color(EDGE ? (colorObject.edge ? colorObject.edge : 0x333333) : colorObject.value);
+    let color = new THREE.Color(EDGE ? (colorObject.edge ? colorObject.edge : 0x333333) : colorObject.value).convertLinearToSRGB();
 
     let alpha = EDGE ? 1.0 : (colorObject.alpha ? colorObject.alpha/256.0 : 1);
     let ret = new THREE.Vector4(color.r, color.g, color.b, alpha);

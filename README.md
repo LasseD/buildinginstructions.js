@@ -10,7 +10,7 @@ See this project visualized on [BrickHub.org](https://brickhub.org)
 
 After copying the files in this repository, you can view:
 
-sample_view.htm for how to set up a render. This sample is less than 100 lines and provides a good starting point that is easy to grasp.
+sample_view.htm for how to set up a render. This sample provides a good starting point for how to use this library.
 
 sample_instructions.htm for how to set up building instructions, including options for personalization and step editing. This is how instructions appear on BrickHub.org.
 
@@ -21,10 +21,6 @@ sample_physical.htm shows the 'physical' renderer where StandardMaterial from th
 sample_partslist.htm demonstrates how to display parts lists. The example has two modes (list and grid) with additional part information when in list view and clicking small images result in larger previews with additional information. This example follows how parts lists are displayed on BrickHub.org.
 
 sample_part.htm provides a break down of a single part. Points highlight where lines, triangles and quads are positioned. This can be used to inspect new or existing LDraw parts.
-
-sample_previews.htm shows how to use LDRPreviews.js to show preview icons on any page.
-
-sample_functions.htm shows how to perform operations on LDraw models, such as changing all parts of a certain color, and applying improvements toward OMR-compliance.
 
 ### Standard File Structure
 

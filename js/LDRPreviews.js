@@ -6,6 +6,10 @@ import { LDRGeometry } from './LDRGeometries.js'
 import { Measurer } from './LDRMeasurer.js'
 import { STORAGE } from './ClientStorage.js'
 import { PliPreviewer } from './LDRPLIPreview.js'
+import { Buttons } from './LDRButtons.js'
+import { Options } from './LDROptions.js'
+import { LDRLoader, MeshCollector } from './LDRLoader.js'
+import { Studs} from './LDRStuds.js'
 
 /*
   options is used in internal ldrLoader initialization. Additional parameters are:
@@ -123,10 +127,8 @@ Previews.prototype.draw = function(id) {
 
 	let backupAge = this.ldrLoader.physicalRenderingAge;
 	this.ldrLoader.physicalRenderingAge = 0; // Ensure non-physical renderer is used.
-	if(Options) {
-            Options.lineContrast = 1; // Ensure lines are rendered.
-        }
-        pt.generateThreePart(this.ldrLoader, 16, p, r, true, false, mc);
+    Options.lineContrast = 1; // Ensure lines are rendered.
+    pt.generateThreePart(this.ldrLoader, 16, p, r, true, false, mc);
 	this.ldrLoader.physicalRenderingAge = backupAge;
 
         let elementCenter = new THREE.Vector3();
@@ -297,7 +299,7 @@ Previews.prototype.createBigPreview = function() {
 
 Previews.prototype.createOptions = function() {
     let self = this;
-    if(this.optionsEle && Options) {
+    if(this.optionsEle) {
         Options.appendHeader(this.optionsEle);
         Options.appendContrastOptions(this.optionsEle);
         Options.appendStudHighContrastOptions(this.optionsEle);

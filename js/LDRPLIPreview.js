@@ -2,6 +2,8 @@
 
 import * as THREE from 'three'
 
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+
 /*
   Icon: {x, y, width, height, mult, key, part, c, desc}
  */
@@ -25,7 +27,7 @@ let PliPreviewer = function(modelID, canvas, renderer) {
 
 PliPreviewer.prototype.enableControls = function() { 
     let self = this;
-    this.controls = new THREE.OrbitControls(this.camera, this.canvas);
+    this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.addEventListener('change',()=>self.render());
 }
 

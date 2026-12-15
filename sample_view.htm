@@ -9,10 +9,10 @@
     <!-- three.js is used for rendering -->
     <script type="importmap">
       {
-	  "imports": {
-              "three": "https://threejs.org/build/three.module.js",
-              "three/addons/": "https://threejs.org/examples/jsm/"
-	  }
+        "imports": {
+                  "three": "https://threejs.org/build/three.module.js",
+                  "three/addons/": "https://threejs.org/examples/jsm/"
+        }
       }
     </script>
 
@@ -29,21 +29,18 @@
       let startTime = new Date();
       
       let model = 'models/corvette_full.mpd'; // The model to be rendered:
-      //let model = 'models/luminance.ldr';
 
-      // Set up camera:
+      // Set up camera and scene:
       let camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000000);
-
-      // Set up scene:
       let scene = new THREE.Scene();
       scene.background = new THREE.Color(0xFFFFFF);
 
       let baseObject = new THREE.Group(), opaqueObject = new THREE.Group(), sixteenObject = new THREE.Group(), transObject = new THREE.Group();
       baseObject.add(opaqueObject); baseObject.add(sixteenObject); baseObject.add(transObject); scene.add(baseObject); // Draw non-trans before trans.
-      let mc = new MeshCollector(opaqueObject, sixteenObject, transObject);
+      let mc = new MeshCollector(opaqueObject, sixteenObject, transObject); // TODO: Explain
 
       // Set up renderer:
-      let composer = null, storage;
+      let composer = null;
       let renderer = new THREE.WebGLRenderer({antialias: true});
       renderer.setPixelRatio(window.devicePixelRatio);
       document.body.appendChild(renderer.domElement);
@@ -61,15 +58,13 @@
 
         composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
-        if(!mc.attachGlowPasses(w, h, scene, camera, composer)) {
+        if(!mc.attachGlowPasses(w, h, scene, camera, composer))
             composer = null; // Nothing glows - just render directly.
-        }
         render();
       }
 
       // React to user input:
-      let controls = new OrbitControls(camera, renderer.domElement);
-      controls.addEventListener('change', render);
+      new OrbitControls(camera, renderer.domElement).addEventListener('change', render);
       window.addEventListener('resize', onWindowResize, false);
 
       // Three.js loader for LDraw models:
@@ -81,22 +76,21 @@
         // Find center of drawn model:
         let b = mc.boundingBox;
         let elementCenter = new THREE.Vector3();
-        b.getCenter(elementCenter);
+        b.getCenter(elementCenter); // TODO: Explain
         baseObject.position.set(-elementCenter.x, -elementCenter.y, -elementCenter.z);
-        //baseObject.add(new THREE.Box3Helper(b, 0x0000FF)); // Uncomment if you want to see the bounding box
 
         let size = b.min.distanceTo(b.max);
         camera.position.set(size, 0.7*size, size);
         camera.lookAt(new THREE.Vector3());
         camera.far = 2*size;
-	camera.zoom = 1.5*window.innerWidth/size;
+      	camera.zoom = 1.5*window.innerWidth/size;
         onWindowResize();
 
         console.log("Model rendered in " + (new Date()-startTime) + "ms.");
       }
 
-      Studs.makeGenerators('', 0, 1);
-      ldrLoader = new LDRLoader(onLoad, null, {cleanUpPrimitivesAndSubParts:false});
+      Studs.makeGenerators('', 0, 1); // TODO: Explain
+      ldrLoader = new LDRLoader(onLoad, null, {cleanUpPrimitivesAndSubParts:false}); // TODO: Explain
       ldrLoader.load(model);
  </script>
  </body>

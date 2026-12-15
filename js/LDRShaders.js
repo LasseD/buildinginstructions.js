@@ -16,7 +16,7 @@ Shader.createSimpleVertexShader = function(defaultIsEdge, hasTexmap) {
 
     if(canBeOld) {
 	ret += "  uniform bool old;\n";
-	let oldColor = new THREE.Color(defaultIsEdge ? Colors[16].edge : Colors[16].value);
+	let oldColor = new THREE.Color(defaultIsEdge ? Colors[16].edge : Colors[16].value).convertLinearToSRGB();
 	ret += "  const vec4 oldColor = vec4(" + oldColor.r + "," + oldColor.g + "," + oldColor.b + ",1);\n";
     }
 
@@ -56,7 +56,7 @@ Shader.createConditionalVertexShader = function() {
 
     if(canBeOld) {
 	ret += "  uniform bool old;\n";
-	let oldColor = new THREE.Color(Colors[16].edge);
+	let oldColor = new THREE.Color(Colors[16].edge).convertLinearToSRGB();
 	ret += "  const vec4 oldColor = vec4(" + oldColor.r + "," + oldColor.g + "," + oldColor.b + ",1);\n";
     }
 

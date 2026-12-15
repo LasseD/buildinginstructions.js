@@ -1,5 +1,8 @@
 'use strict';
 
+import { LDRPartType } from './LDRLoader.js'
+import { Generator } from './LDRGenerator.js'
+
 let STORAGE = function(onReady) {
     let self = this;
     this.req = indexedDB.open("ldraw", 10);
@@ -111,13 +114,11 @@ STORAGE.prototype.retrievePartsFromStorage = function(loader, parts, onDone) {
         self.requestedParts[partID] = true;                
 
         // Try first to generate the parts as this is quicker:
-        if(Generator) {
-            let pt = Generator.make(partID);
-            if(pt) {
-                loader.setPartType(pt);
-                onHandled(partID);
-                return;
-            }
+        let pt = Generator.make(partID);
+        if(pt) {
+            loader.setPartType(pt);
+            onHandled(partID);
+            return;
         }
 
         let shortPartID = partID;
@@ -135,7 +136,7 @@ STORAGE.prototype.retrievePartsFromStorage = function(loader, parts, onDone) {
 	    let result = request.result;
 	    if(result) {
 		try {
-		    let pt = new THREE.LDRPartType();
+		    let pt = new LDRPartType();
                     pt.unpack(result);
 		    loader.setPartType(pt);
 		}
