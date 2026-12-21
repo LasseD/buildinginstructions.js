@@ -67,7 +67,7 @@ Feel free to raise issues or make pull requests. The project is in active develo
 
 - Automatically modify LEGO building instructions to make the LEGO models easier to build.
 
-- Contribute to a fun user experience for LEGO builders of all ages.
+- Contribute to a fun user experience for all LEGO builders.
 
 - Reduce paper waste by replacing the need of traditional building instructions.
 
