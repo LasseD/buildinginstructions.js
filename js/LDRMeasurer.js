@@ -175,4 +175,4 @@ Measurer.prototype.measureConvexHull = function(b, matrixWorld) {
     return [width,height,linesBelow,linesAbove];
 }
 
-export { Measurer }
+export { Measurer, getScreenSize }

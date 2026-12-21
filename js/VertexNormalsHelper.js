@@ -30,7 +30,7 @@ class VertexNormalsHelper extends THREE.LineSegments {
 	const matrixWorld = this.object.matrixWorld;
 	const position = this.geometry.attributes.position;
 	
-	if ( this.objGeometry ) {
+	if( this.objGeometry ) {
 	    const objPos = this.objGeometry.attributes.position;
 	    const objNorm = this.objGeometry.attributes.normal;
 	    let idx = 0;

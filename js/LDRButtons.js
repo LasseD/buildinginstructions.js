@@ -4,12 +4,14 @@ import { SVG } from './LDRSVG.js'
 import { Options } from './LDROptions.js'
 
 let Buttons = function(actions, element, addTopButtons, homeLink, mainImage, options) {
+    if(!options)
+        throw new Error("Options must be provided for Buttons");
+
     let self = this;
     // Add buttons to element:
-    
+
     // Camera buttons:
-    this.cameraButtons = this.createDiv('camera_buttons');
-    this.cameraButtons.setAttribute('class', 'ui_control');
+    this.cameraButtons = this.createDiv('camera_buttons', null, 'ui_control');
     this.zoomOutButtonLarge = this.createDiv('zoom_out_button_large', actions.zoomOut);
     this.zoomOutButtonLarge.appendChild(SVG.makeZoom(false, 2));
     this.cameraButtons.appendChild(this.zoomOutButtonLarge);
@@ -46,8 +48,7 @@ let Buttons = function(actions, element, addTopButtons, homeLink, mainImage, opt
             element.appendChild(this.nextButton);
         }
         else {
-            this.nextButtonLarge = this.createDiv('next_button_large', actions.nextStep);
-            this.nextButtonLarge.setAttribute('class', 'ui_control');
+            this.nextButtonLarge = this.createDiv('next_button_large', actions.nextStep, 'ui_control');
 
             this.doneButton = this.createDiv('done_button', actions.clickDone);
             this.nextButtonLarge.append(SVG.makeRightArrowLarge());
@@ -58,106 +59,131 @@ let Buttons = function(actions, element, addTopButtons, homeLink, mainImage, opt
     }
 
     if(addTopButtons) {
-	this.addTopButtonElements(actions, element, homeLink, mainImage, options);
+        this.addTopButtonElements(actions, element, homeLink, mainImage, options);
+    }
+    else if(actions.close) {
+        this.addTopButtonElements({close: actions.close}, element, homeLink, mainImage, options);
     }
 
     this.hideElementsAccordingToOptions();
 
-    this.fadeOutHandle;
+    // The UI controls (camera buttons) should fade-out after a delay:
+    let uiControl = document.querySelectorAll('.ui_control');
     let fadeOut = function() {
-	self.fadeOutHandle = null;
-	$('.ui_control').fadeTo(1000, 0);
+        self.fadeOutHandle = null;
+        uiControl.forEach(control => {
+            control.style.opacity = 0;
+            control.style.transition = 'opacity 1s'; // Slow fade-out
+        });
     }
     let onFadeInComplete = function() {
-        self.fadeOutHandle = setTimeout(fadeOut, 1000);
+        self.fadeOutHandle = setTimeout(fadeOut, 1000); // Start fading out after delay
     }
     fadeOut();
 
     let runUIFading = function() {
-        $('.ui_control').stop(); // Stop fade out.
-	if(self.fadeOutHandle) {
-	    clearTimeout(self.fadeOutHandle);
-        }
-	self.fadingIn = true;
-	$('.ui_control').css('opacity', 1);
+        if(self.fadeOutHandle)
+            clearTimeout(self.fadeOutHandle);
+        uiControl.forEach(control => {
+            control.style.transition = 'none'; // Stop transitioning, and ...
+            control.style.opacity = 1; // Show
+        });
         onFadeInComplete();
     };
-    $("#main_canvas, #preview, #next_button_large, #next_button, .ui_control").mousemove(runUIFading);
-    $(".ui_control").on('tap', runUIFading);
+    document.querySelectorAll('#main_canvas, #preview, #next_button_large, #next_button, .ui_control').forEach(element => {
+        element.addEventListener('mousemove', runUIFading);
+    });
+    uiControl.forEach(control => {
+        control.addEventListener('click', runUIFading);
+    });
 }
 
 Buttons.prototype.addTopButtonElements = function(actions, element, homeLink, mainImage, options) {
     // Upper row of buttons (added last due to their absolute position):    
     this.topButtons = this.createDiv('top_buttons');
 
-    this.backButton.setAttribute('class', 'top_button');
-    this.topButtons.appendChild(this.backButton);
+    if(options.canTopNavigate) {
+        this.backButton.setAttribute('class', 'top_button');
+        this.topButtons.appendChild(this.backButton);
 
-    this.stepToButton = this.createDiv('stepToContainer');
-    this.stepToButton.appendChild(this.makeStepTo());
-    this.topButtons.appendChild(this.stepToButton);
+        this.stepToButton = this.createDiv('stepToContainer');
+        this.stepToButton.appendChild(this.makeStepTo());
+        this.topButtons.appendChild(this.stepToButton);
+    }
 
     if(options.showNumberOfSteps) {
-	let stepsEle = this.createDiv('numberOfSteps');
-	this.topButtons.appendChild(stepsEle);
-	stepsEle.innerHTML = "/ ?";
+        let stepsEle = this.createDiv('numberOfSteps');
+        this.topButtons.appendChild(stepsEle);
+        stepsEle.innerHTML = "/ ?";
     }
 
-    this.homeButton = this.create('a', 'home_button', null, 'top_button');
-    this.homeButton.setAttribute('href', homeLink);
-    if(mainImage) {
-	let img = document.createElement('img');
-	img.setAttribute('src', mainImage);
-	this.homeButton.appendChild(img);
+    if(homeLink) {
+        this.homeButton = this.create('a', 'home_button', null, 'top_button');
+        this.homeButton.setAttribute('href', homeLink);
+        if(mainImage) {
+            let img = document.createElement('img');
+            img.setAttribute('src', mainImage);
+            this.homeButton.appendChild(img);
+        }
+        else {
+            this.homeButton.appendChild(SVG.makeUpAndBack());
+        }
+        this.topButtons.appendChild(this.homeButton);
     }
-    else {
-	this.homeButton.appendChild(SVG.makeUpAndBack());
-    }
-    this.topButtons.appendChild(this.homeButton);
 
     // Edit:
     if(options.canEdit) {
         let editButton = this.createDiv('editButton');
         editButton.appendChild(SVG.makeEdit());
         editButton.addEventListener('click', actions.toggleEditor);
-        this.topButtons.appendChild(editButton);        
+        this.topButtons.appendChild(editButton);
     }
 
     // Options
     if(options.setUpOptions) {
-	this.optionsButton = this.createDiv('optionsButton');
-        this.optionsButton.setAttribute('class', 'top_button');
-	this.optionsButton.appendChild(SVG.makeOptions());
-	this.topButtons.appendChild(this.optionsButton);
+        this.optionsButton = this.createDiv('optionsButton', null, 'top_button');
+        this.optionsButton.appendChild(SVG.makeOptions());
+        this.topButtons.appendChild(this.optionsButton);
     }
 
-    this.nextButton.setAttribute('class', 'top_button');
-    this.topButtons.appendChild(this.nextButton);
+    if(options.canTopNavigate) {
+        this.nextButton.setAttribute('class', 'top_button');
+        this.topButtons.appendChild(this.nextButton);
+    }
+
+    if(options.canClose) {
+        this.closeButton = this.createDiv('closeButton', actions.close, 'top_button');
+        this.closeButton.appendChild(SVG.makeClose());
+        this.topButtons.appendChild(this.closeButton);
+    }
+
+    if(this.topButtons.childElementCount <= 1)
+        this.topButtons.setAttribute('class', 'right'); // Only one top button: Align it to the right
 
     element.appendChild(this.topButtons);
 }
 
 Buttons.prototype.hideElementsAccordingToOptions = function() {
     if(Options.showCameraButtons == 2) {
-	this.zoomInButtonLarge.style.display = 'none';
-	this.zoomOutButtonLarge.style.display = 'none';
-	this.zoomInButton.style.display = 'none';
-	this.zoomOutButton.style.display = 'none';
-	this.resetCameraButton.style.visibility = 'hidden';
+        this.zoomInButtonLarge.style.display = 'none';
+        this.zoomOutButtonLarge.style.display = 'none';
+        this.zoomInButton.style.display = 'none';
+        this.zoomOutButton.style.display = 'none';
+        this.resetCameraButton.style.visibility = 'hidden';
     }
     else if(Options.showCameraButtons == 0) {
-	this.zoomInButtonLarge.style.display = 'none';
-	this.zoomOutButtonLarge.style.display = 'none';
-	this.zoomInButton.style.display = 'inline-block';
-	this.zoomOutButton.style.display = 'inline-block';
-	this.resetCameraButton.style.visibility = 'inline-block';
+        this.zoomInButtonLarge.style.display = 'none';
+        this.zoomOutButtonLarge.style.display = 'none';
+        this.zoomInButton.style.display = 'inline-block';
+        this.zoomOutButton.style.display = 'inline-block';
+        this.resetCameraButton.style.visibility = 'inline-block';
     }
     else {
-	this.zoomInButton.style.display = 'none';
-	this.zoomOutButton.style.display = 'none';
-	this.zoomInButtonLarge.style.display = 'inline-block';
-	this.zoomOutButtonLarge.style.display = 'inline-block';
-	this.resetCameraButton.style.visibility = 'inline-block';
+        this.zoomInButton.style.display = 'none';
+        this.zoomOutButton.style.display = 'none';
+        this.zoomInButtonLarge.style.display = 'inline-block';
+        this.zoomOutButtonLarge.style.display = 'inline-block';
+        this.resetCameraButton.style.visibility = 'inline-block';
     }
 }
 
@@ -177,13 +203,12 @@ Buttons.prototype.create = function(type, id, onclick, classA) {
     let ret = document.createElement(type);
     ret.setAttribute('id', id);
     if(onclick) {
-	let semaphore = false;
-        ret.addEventListener('mouseup', e => {if(!semaphore){onclick(e);}semaphore=false;});
-	ret.addEventListener('touchend', e => {semaphore=true;onclick(e);});
+        let semaphore = false;
+        ret.addEventListener('mouseup', e => { if(!semaphore) { onclick(e); } semaphore = false; });
+        ret.addEventListener('touchend', e => { semaphore = true; onclick(e); });
     }
-    if(classA) {
+    if(classA)
         ret.setAttribute('class', classA);
-    }
     return ret;
 }
 
@@ -219,7 +244,7 @@ Buttons.prototype.atAnyOtherStep = function() {
     }
 }
 Buttons.prototype.setShownStep = function(step) {
-    this.stepInput.value = ""+step;
+    this.stepInput.value = "" + step;
 }
 
 export { Buttons }

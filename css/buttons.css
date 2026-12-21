@@ -63,6 +63,9 @@
     width: 100%;
     height: 100px;
 }
+#top_buttons.right {
+    text-align: right;
+}
 #editButton, #optionsButton, #top_buttons .top_button {
     display: inline-block;
     width: 100px;

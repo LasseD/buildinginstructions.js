@@ -89,9 +89,12 @@ MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
     titleEle.innerHTML = this.title;
     const self = this;
     mapEle.addEventListener('click', function(){
-            $('.map').removeClass('map_active');
-            $('#surface').val(self.toTxt());
-            $('#' + self.id).addClass('map_active');
+            document.querySelectorAll('.map').forEach(map => map.classList.remove('map_active'));
+            let surface = document.getElementById('surface');
+            if(surface) {
+                surface.value = self.toTxt();
+            }
+            mapEle.classList.add('map_active');
             fold();
         });
 

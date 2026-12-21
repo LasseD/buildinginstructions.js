@@ -1,6 +1,13 @@
 'use strict';
 
-var ENV = {};
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { MeshCollector } from './LDRLoader.js'
+import { Colors } from './colors.js'
+
+let ENV = {};
 
 ENV.DEFAULT_FOV = 20; // Camera frustrum vertical field of view.
 
@@ -27,7 +34,7 @@ ENV.Scene = function(canvas, color) {
 
     // Set up camera:
     this.camera = new THREE.PerspectiveCamera(ENV.DEFAULT_FOV, 16/9.0, 0.1, 100000);
-    this.orbitControls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+    this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
     this.orbitControls.addEventListener('change', () => self.onCameraMoved());
     this.orbitControls.handleKeys = false;
     this.orbitControls.screenSpacePanning = true;
@@ -53,145 +60,7 @@ ENV.Scene.prototype.reset = function() {
     this.baseObject.add(sixteenObject);
     this.baseObject.add(transObject);
     this.scene.add(this.baseObject);
-    this.mc = new LDR.MeshCollector(opaqueObject, sixteenObject, transObject);
-}
-
-ENV.Scene.prototype.setUpGui = function(setModelColorOriginal, canSetColor = true) {
-    let self = this;
-    let size = this.size;
-    let r = () => {self.camera.updateProjectionMatrix(); self.render()};
-
-    // dat.GUI setup:
-    let options = {
-        scene: {
-            background: '#A0A0A2',
-            floor: {
-                color: '#FFFFFF',
-            }
-        },
-        model: {
-        },
-        hemisphereLight: {
-            color: "#F4F4FB",
-            groundColor: "#30302B",
-        }
-    };
-    if(canSetColor) {
-        options.model.color = self.modelColor;
-    }
-
-    let gui = new dat.GUI({autoPlace: false});    
-    {
-        let c = gui.addFolder('Camera');
-	let d = Math.max(size.w, size.l)*5;
-        c.add(this.camera.position, 'x', -d, d).listen().onChange(r);
-        c.add(this.camera.position, 'y', -5*size.h, 5*size.h).listen().onChange(r);
-        c.add(this.camera.position, 'z', -d, d).listen().onChange(r);
-        c.add(this.camera, 'fov', 1, 150).listen().onChange(r);
-        c.add(self, 'resetCamera').name('Reset');
-    }
-    {
-        let c = gui.addFolder('Scene');
-        //this.scene
-        function setBGColor(v) {
-            self.scene.background = new THREE.Color(v);
-            self.render();
-        }
-        c.addColor(options.scene, 'background').onChange(setBGColor);
-        if(this.floor) {
-            c.add(this.floor.material, 'visible').name('floor').listen().onChange(r);
-            function setFloorColor(v) {
-                self.floor.material.color = new THREE.Color(v);
-                self.render();
-            }
-            c.addColor(options.scene.floor, 'color').name('floor color').onChange(setFloorColor);
-        }
-    }
-    {
-        let c = gui.addFolder('Model');
-        let c1 = c.addFolder('Position');
-        c1.add(this.baseObject.position, 'x', -size.w, size.w).listen().onChange(r);
-        c1.add(this.baseObject.position, 'y', -size.h, size.h).listen().onChange(r);
-        c1.add(this.baseObject.position, 'z', -size.l, size.l).listen().onChange(r);
-        let c2 = c.addFolder('Rotation');
-        c2.add(this.baseObject.rotation, 'x', -Math.PI, Math.PI).listen().onChange(r);
-        c2.add(this.baseObject.rotation, 'y', -Math.PI, Math.PI).listen().onChange(r);
-        c2.add(this.baseObject.rotation, 'z', -Math.PI, Math.PI).listen().onChange(r);
-        if(LDR.Colors[16].m) { // Be able to set color:
-            let choices = {};
-            for(let idx in LDR.Colors) {
-                if(idx !== "16" && idx !== "24" && LDR.Colors.hasOwnProperty(idx)) {
-                    let color = LDR.Colors[idx];
-                    if(color.hasOwnProperty('edge') && !color.hasOwnProperty('material') && !color.hasOwnProperty('luminance')) { // No special materials - only ABS and normal trans:
-                        choices[idx + ' ' + color.name.replace(/\_/gi, ' ')] = idx;
-                    }
-                }
-            }
-            self.setModelColor = function(idx) {
-                // Copy material settings:
-                const m = LDR.Colors.buildStandardMaterial(idx);
-                const M = LDR.Colors[16].m;
-                M.color = m.color;
-                M.roughness = m.roughness;
-                M.metalness = m.metalness;
-                M.envMapIntensity = m.envMapIntensity;
-                M.transparent = m.transparent;
-                M.opacity = m.opacity;
-                M.shininess = m.shininess;
-                M.reflectivity = m.reflectivity;
-                M.specular = m.specular;
-                self.mc.overwrittenColor = idx;
-
-                LDR.Colors.loadTextures(() => {M.normalMap = m.normalMap; M.needsUpdate = true; self.render();});
-		setModelColorOriginal && setModelColorOriginal(idx);
-            }
-	    if(canSetColor) {
-		c.add(options.model, 'color', choices).onChange(idx => self.setModelColor(idx));
-		c.open(); // Open the folder by default if color can be set.
-	    }
-        }
-	else {
-	    self.setModelColor = () => {}; // No option to change color if no color 16 is present.
-	}
-    }
-    {
-        let c = gui.addFolder('Hemisphere Light');
-        c.add(self.hemisphereLight, 'intensity', 0.0, 1.0).listen().onChange(r);
-        function setColor(v) {
-            self.hemisphereLight.color = new THREE.Color(v);
-            self.render();
-        }
-        c.addColor(options.hemisphereLight, 'color').onChange(setColor);
-        function setGroundColor(v) {
-            self.hemisphereLight.groundColor = new THREE.Color(v);
-            self.render();
-        }
-        c.addColor(options.hemisphereLight, 'groundColor').name('ground color').onChange(setGroundColor);
-    }
-    {
-        let c = gui.addFolder('Point Lights');
-        this.addPL = function() {
-            let light = self.addPointLight();
-            self.registerLight(light, c);
-            self.render();
-        }
-        c.add(self, 'addPL').name('Add Point Light');
-        this.pointLights.forEach(light => self.registerLight(light, c));
-    }
-    {
-        let c = gui.addFolder('Directional Lights');
-        this.addDL = function() {
-            let light = self.addDirectionalLight();
-            self.registerLight(light, c);
-            self.render();
-        }
-        c.add(self, 'addDL').name('Add Dir. Light');
-        this.directionalLights.forEach(light => self.registerLight(light, c));
-    }
-
-    gui.close();
-
-    this.renderer.domElement.parentElement.appendChild(gui.domElement);
+    this.mc = new MeshCollector(opaqueObject, sixteenObject, transObject);
 }
 
 ENV.Scene.prototype.render = function() {
@@ -219,8 +88,8 @@ ENV.Scene.prototype.onChange = function(eleW, eleH) {
     this.renderer.setSize(eleW, eleH);
     this.camera.aspect = eleW/eleH;
 
-    this.composer = new THREE.EffectComposer(this.renderer);
-    this.composer.addPass(new THREE.RenderPass(this.scene, this.camera));
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
     if(!this.mc.attachGlowPasses(eleW, eleH, this.scene, this.camera, this.composer)) {
         this.composer = null;
     }
@@ -353,7 +222,7 @@ ENV.Scene.prototype.buildOMRScene = ENV.Scene.prototype.buildStandardScene = ENV
 
 ENV.Scene.prototype.buildFloor = function() {
     let R = this.R = 6 * this.size.diam;
-    var floorGeometry = new THREE.PlaneBufferGeometry(2*R, 2*R);
+    var floorGeometry = new THREE.PlaneGeometry(2*R, 2*R);
     var floorMaterial = new THREE.MeshStandardMaterial({
             color: 0xFEFEFE,
             metalness: 0.0,
@@ -414,3 +283,5 @@ ENV.createFloorTexture = function(size, repeats) {
     // document.body.appendChild(canvas);
     return ENV.FloorTexture = texture;
 }
+
+export { ENV };

@@ -11,31 +11,32 @@
   <meta name="viewport" content="width=device-width" />
  </head>
  <body>
+  <!-- three.js is used for rendering -->
+  <script type="importmap">
+    {
+      "imports": {
+                "three": "https://threejs.org/build/three.module.js",
+                "three/addons/": "https://threejs.org/examples/jsm/"
+      }
+    }
+  </script>
+
   <div id="canvas_holder">
    <canvas id="canvas"></canvas>
    <p id="loading_text">Loading...</p>
   </div>
-  <script src="js/jquery.min.js"></script>
-  <script type="importmap">
-      {
-	  "imports": {
-              "three": "https://threejs.org/build/three.module.js",
-              "three/addons/": "https://threejs.org/examples/jsm/"
-	  }
-      }
-  </script>
-  <script src="js/dat.gui.min.js"></script>
-  <script src="js/CopyShader.js"></script>
-  <script src="js/Pass.js"></script>
-  <script src="js/OutlinePass.js"></script>
-  <script src="js/ShaderPass.js"></script>
-  <script src="js/RenderPass.js"></script>
-  <script src="js/MaskPass.js"></script>
-  <script src="js/EffectComposer.js"></script>
-  <script src="js/Scene.js"></script>
-  <script>
+
+<script type="module">
+      'use strict';
+
+      import * as THREE from 'three'
+      import { LDRLoader } from './js/LDRLoader.js'
+      import { Studs } from './js/LDRStuds.js'
+      import { Colors } from './js/colors.js'
+      import { ENV } from './js/Scene.js'
+
       let startTime = new Date();
-      let color = 16;
+      let color = 14;
 
       // Test models:
       let model = 'models/corvette_full.mpd';
@@ -60,6 +61,7 @@
       window.addEventListener('resize', onWindowResize, false);
 
       let ldrLoader; // Three.js loader for LDraw models
+      let animationID;
       let onLoad = function() {
         document.getElementById('loading_text').style.display = 'none';
         console.log("Data loaded after " + (new Date()-startTime) + "ms.");
@@ -77,9 +79,8 @@
           animationID = requestAnimationFrame(animateConstruction);
           if(taskListIdx >= taskList.length) {
             //scene.mc.updateMeshVisibility(); // Hide lines
-            LDR.Colors.loadTextures(() => scene.render()); // Ensure that we repaint when textures are loaded.
+            Colors.loadTextures(() => scene.render()); // Ensure that we repaint when textures are loaded.
             cancelAnimationFrame(animationID);
-            scene.setUpGui(onWindowResize);
             console.log("Model built after " + (new Date()-startTime) + "ms.");
             onWindowResize(); // Render
             return; // Done.
@@ -96,9 +97,9 @@
         animateConstruction();
       }
 
-      LDR.Studs.makeGenerators('', 0, 2); // 0 for lines is ignored. 2 for logo on texture.
+      Studs.makeGenerators('', 0, 2); // 0 for lines is ignored. 2 for logo on texture.
 
-      ldrLoader = new THREE.LDRLoader(onLoad, null, {physicalRenderingAge:20});
+      ldrLoader = new LDRLoader(onLoad, null, {physicalRenderingAge:20});
       ldrLoader.load(model);
   </script>
  </body>

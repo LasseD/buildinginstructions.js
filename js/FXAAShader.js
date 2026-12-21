@@ -5,7 +5,7 @@
  * http://www.glge.org/demos/fxaa/
  * Further improved by Daniel Sturk
  */
-THREE.FXAAShader = function() {
+let FXAAShader = function() {
     this.uniforms = {
 	'tDiffuse': { value: null },
 	'resolution': { value: new THREE.Vector2( 1 / 1024, 1 / 512 ) }
@@ -124,7 +124,7 @@ THREE.FXAAShader = function() {
 			// 0 0 0
 			// . 0 .
 
-			#if (FXAA_DISCARD == 1)
+			#if(FXAA_DISCARD == 1)
 					if(earlyExit) FxaaDiscard;
 			#else
 					if(earlyExit) return rgbaM;
@@ -237,7 +237,7 @@ THREE.FXAAShader = function() {
 			}
 
 
-			if ( !doneP && !doneN ) return rgbaM; // failed to find end of edge
+			if( !doneP && !doneN ) return rgbaM; // failed to find end of edge
 
 			float dist = min(
 					doneN ? float( iterationsUsedN ) / float( NUM_SAMPLES - 1 ) : 1.,
@@ -274,4 +274,4 @@ THREE.FXAAShader = function() {
 
 };
 
-//export { FXAAShader };
+export { FXAAShader };

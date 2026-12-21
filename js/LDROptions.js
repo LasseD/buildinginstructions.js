@@ -110,7 +110,7 @@ Options.appendHeader = function(optionsBlock) {
     optionsBlock.append(toTop);
     window.onscroll = function() {
         let boundary = window.innerHeight*0.8;
-        if (document.body.scrollTop > boundary ||
+        if(document.body.scrollTop > boundary ||
             document.documentElement.scrollTop > boundary) {
             toTop.style.display = "block";
         }

@@ -3,13 +3,16 @@
 import * as THREE from 'three'
 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { Colors } from './colors.js'
+import { getScreenSize } from './LDRMeasurer.js'
+import { BL } from './pli.js'
 
 /*
   Icon: {x, y, width, height, mult, key, part, c, desc}
  */
 let PliPreviewer = function(modelID, canvas, renderer) {
     if(!renderer) {
-	throw "Missing renderer";
+    	throw "Missing renderer for PliPreviewer";
     }
     this.modelID = modelID;
     this.canvas = canvas;
@@ -23,7 +26,7 @@ let PliPreviewer = function(modelID, canvas, renderer) {
 
     this.resetCameraPosition();
     this.subjectSize = 1;    
-    this.controls;
+    this.controls = null;
 }
 
 PliPreviewer.prototype.enableControls = function() { 
@@ -33,18 +36,15 @@ PliPreviewer.prototype.enableControls = function() {
 }
 
 PliPreviewer.prototype.render = function() {
-    if(this.composer !== null) {
+    if(this.composer !== null)
         this.composer.render();
-    }
-    else {
+    else
         this.renderer.render(this.scene, this.camera);
-    }
 }
 
 PliPreviewer.prototype.onResize = function() {
-    if(!this.renderer) {
+    if(!this.renderer)
         return; // Not shown yet.
-    }
     let [w, h] = getScreenSize();
     w *= 0.80;
     h -= 180;
@@ -60,9 +60,8 @@ PliPreviewer.prototype.onResize = function() {
     if(this.showsSomething()) {
         this.composer = new THREE.EffectComposer(this.renderer);
         this.composer.addPass(new THREE.RenderPass(this.scene, this.camera));
-        if(!this.pliHighlighted.pliMC.attachGlowPasses(w, h, this.scene, this.camera, this.composer)) {
+        if(!this.pliHighlighted.pliMC.attachGlowPasses(w, h, this.scene, this.camera, this.composer))
             this.composer = null;
-        }
     }
 
     this.resetCameraZoom();
@@ -83,18 +82,16 @@ PliPreviewer.prototype.resetCameraPosition = function() {
 }
 
 PliPreviewer.prototype.zoomIn = function() {
-    if(!this.controls) {
-	return;
-    }
-    this.controls.dollyIn(1.2);
+    if(!this.controls)
+	    return;
+    this.controls.dollyOut(1.2);
     this.render();
 }
 
 PliPreviewer.prototype.zoomOut = function() {
-    if(!this.controls) {
-	return;
-    }
-    this.controls.dollyOut(1.2);
+    if(!this.controls)
+	    return;
+    this.controls.dollyIn(1.2);
     this.render();    
 }
 
@@ -216,7 +213,7 @@ PliPreviewer.prototype.showPliPreview = function(icon) {
 
 PliPreviewer.prototype.hidePliPreview = function() {
     // Hack to ensure it works on Android:
-    [w, h] = getScreenSize();
+    let [w, h] = getScreenSize();
     this.renderer.setSize(w, h, true);
 
     this.clear();

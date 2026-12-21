@@ -131,7 +131,7 @@ SVG.makeCamera = function(x, y, w) {
 }
 
 // Home button:
-SVG.makeHome = function () {
+SVG.makeHome = function() {
     let ret = document.createElementNS(SVG.NS, 'svg');
     ret.setAttribute("viewBox", "0 0 100 100");
     let edgePoints = "50,20 80,50 75,50 75,80 25,80 25,50 20,50";
@@ -142,7 +142,7 @@ SVG.makeHome = function () {
 }
 
 // Up-and-back button:
-SVG.makeUpAndBack = function () {
+SVG.makeUpAndBack = function() {
     let ret = document.createElementNS(SVG.NS, 'svg');
     ret.setAttribute("viewBox", "0 0 100 100");
     let edgePoints = "30,37.5 45,20 45,30 80,30 80,80 65,80 65,45 45,45 45,55";
@@ -151,7 +151,7 @@ SVG.makeUpAndBack = function () {
 }
 
 // List view:
-SVG.makeListIcon = function () {
+SVG.makeListIcon = function() {
     let ret = document.createElementNS(SVG.NS, 'svg');
     ret.setAttribute('viewBox', '0 0 100 100');
     let startY = 19;
@@ -161,8 +161,9 @@ SVG.makeListIcon = function () {
     }
     return ret;
 }
+
 // Icon view:
-SVG.makeBigIconsIcon = function () {
+SVG.makeBigIconsIcon = function() {
     let ret = document.createElementNS(SVG.NS, 'svg');
     ret.setAttribute('viewBox', '0 0 100 100');
     for(let x = 0; x < 2; x++) {
@@ -177,7 +178,7 @@ SVG.makeBigIconsIcon = function () {
 }
 
 // Options gears:
-SVG.makeOptions = function () {
+SVG.makeOptions = function() {
     let ret = document.createElement('a');
     ret.setAttribute('href', '#options');
 
@@ -188,6 +189,15 @@ SVG.makeOptions = function () {
     SVG.makeGear(58, 43, 22, 18, svg);
     SVG.makeGear(35, 66, 14, 12, svg);
 
+    return ret;
+}
+
+// Close button:
+SVG.makeClose = function() {
+    let ret = document.createElementNS(SVG.NS, 'svg');
+    ret.setAttribute("viewBox", "0 0 100 100");
+    SVG.makeCross(ret, 50, 50, 25);
+    ret.appendChild(SVG.makeCircle(50, 50, 49));
     return ret;
 }
 

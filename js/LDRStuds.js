@@ -2,7 +2,7 @@
 
 import * as THREE from 'three'
 import { Generator } from './LDRGenerator.js'
-import { LDRLoader, LDRPartDescription, LDRStep } from './LDRLoader.js'
+import { LDRLoader, LDRPartDescription } from './LDRLoader.js'
 
 /**
  * LDRStuds.js is used to generate studs with the desired "LEGO" logo.

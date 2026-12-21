@@ -1,8 +1,8 @@
 'use strict';
 
-LDR = LDR || {};
+import { Options } from './LDROptions.js';
 
-LDR.PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
+let PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
     this.loader = loader;
     this.showEditor = showEditor;
     this.canvas = canvas;
@@ -13,14 +13,12 @@ LDR.PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
 
     // Register for options changes:
     let self = this;
-    if(LDR.Options) {
-        LDR.Options.listeners.push(function() {
+    Options.listeners.push(function() {
                 if(self.lastStep) {
                     self.drawPLIForStep(self.fillHeight, self.lastStep,
                                         self.lastMaxWidth, self.lastMaxHeight, 0, true);
                 }
             });
-    }
 
     // Set up rendering elements:
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000000);
@@ -30,7 +28,7 @@ LDR.PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
     this.scene = new THREE.Scene(); // Will only contain one element at a time.
 }
 
-LDR.PLIBuilder.prototype.getPartType = function(id) {
+PLIBuilder.prototype.getPartType = function(id) {
     let pt = this.loader.getPartType(id);
     if(!pt.mesh) { // Ensure size is computed.
 	pt.mesh = new THREE.Group();
@@ -63,7 +61,7 @@ LDR.PLIBuilder.prototype.getPartType = function(id) {
     return pt;
 }
 
-LDR.PLIBuilder.prototype.updateCamera = function(w, h) {
+PLIBuilder.prototype.updateCamera = function(w, h) {
     this.camera.left = -w*0.51;
     this.camera.right = w*0.51;
     this.camera.top = h*0.51;
@@ -71,7 +69,7 @@ LDR.PLIBuilder.prototype.updateCamera = function(w, h) {
     this.camera.updateProjectionMatrix();
 }
 
-LDR.PLIBuilder.prototype.renderIcon = function(partID, c, w, h) {
+PLIBuilder.prototype.renderIcon = function(partID, c, w, h) {
     let pt = this.getPartType(partID);
 
     pt.pliMC.overwriteColor(c);
@@ -94,7 +92,7 @@ LDR.PLIBuilder.prototype.renderIcon = function(partID, c, w, h) {
     this.scene.remove(pt.mesh);
 }
 
-LDR.PLIBuilder.prototype.createClickMap = function(step) {
+PLIBuilder.prototype.createClickMap = function(step) {
     let icons = {}; // key -> {key, partID, c, mult, desc}, key='part_id'_'color_id'
     this.clickMap = [];
     for(let i = 0; i < step.subModels.length; i++) {
@@ -112,7 +110,7 @@ LDR.PLIBuilder.prototype.createClickMap = function(step) {
 	let pliID = key;
 
 	// Check if there is special PLI information for this part:
-	if(partType.preview || LDR.PLI && LDR.PLI.hasOwnProperty(pliID)) {
+	if(partType.preview || PLI.hasOwnProperty(pliID)) {
 	    partID = "pli_" + partType.ID;
 	    if(!this.loader.partTypes.hasOwnProperty(partID)) {
 		let r;
@@ -121,7 +119,7 @@ LDR.PLIBuilder.prototype.createClickMap = function(step) {
 		}
 		else {
 		    r = new THREE.Matrix3();
-		    let pliInfo = LDR.PLI[pliID];
+		    let pliInfo = PLI[pliID];
 		    r.set(pliInfo[0], pliInfo[1], pliInfo[2],
 			  pliInfo[3], pliInfo[4], pliInfo[5],
 			  pliInfo[6], pliInfo[7], pliInfo[8]);
@@ -155,7 +153,7 @@ LDR.PLIBuilder.prototype.createClickMap = function(step) {
 		    c: c,
                     mult: 1,
 		    desc: pt.modelDescription,
-		    annotation: LDR.Annotations ? LDR.Annotations[pliID] : null,
+		    annotation: Annotations[pliID],
 		    dx: pt.dx,
 		    dy: pt.dy,
                     linesBelow: pt.linesBelow,
@@ -184,7 +182,7 @@ LDR.PLIBuilder.prototype.createClickMap = function(step) {
     this.clickMap.sort(sorter);
 }
 
-LDR.PLIBuilder.prototype.drawPLIForStep = function(fillHeight, step, maxWidth, maxHeight, force) {
+PLIBuilder.prototype.drawPLIForStep = function(fillHeight, step, maxWidth, maxHeight, force) {
     let groupParts = !this.showEditor;
     // Ensure no re-draw if not necessary:
     if(!force &&
@@ -320,3 +318,5 @@ LDR.PLIBuilder.prototype.drawPLIForStep = function(fillHeight, step, maxWidth, m
 	}
     }
 }
+
+export { PLIBuilder };
