@@ -10,11 +10,11 @@ See this project visualized on [BrickHub.org](https://brickhub.org)
 
 After copying the files in this repository, you can view:
 
-sample_view.htm for how to set up a render. This sample provides a good starting point for how to use this library.
+sample_physical.htm shows a 'physical' rendering of a model. It is an easy file to get started with, as it uses the "Scene" module for a simple setup.
+
+sample_view.htm for a mode detailed overview of how to use the various modules for simple rendering.
 
 sample_instructions.htm for how to set up building instructions, including options for personalization and step editing. This is how instructions appear on BrickHub.org.
-
-sample_physical.htm shows the 'physical' renderer where StandardMaterial from three.js is used for a more realistic look.
 
 ![Sample image of a the physical renderer generated on the fly using buildinginstructions.js](https://brickhub.org/i/data/220/220.png)
 
@@ -41,22 +41,10 @@ See the file sample_part_standard.htm for how to use buildinginstructions.js wit
 
 ## Hosting Locally
 
-Files are fetched asynchronously, so opening the sample files in your browser might not work out of the box due to default security settings. To get around this you can either host the files on a local server or disable the browser checks. As an example, Chrome can be started with the following parameters in order to disable these security settings:
-
-```
- --disable-web-security --user-data-dir=some_directory_where_it_is_ok_that_chrome_saves_a_lot_of_files
-```
-
-Alternatively, if you have python3 installed, then you can fire up a local HTTP server by running:
+Files are fetched asynchronously, so opening the sample files in your browser might not work out of the box due to default security settings. To get around this you can host the files on a local server, such as using python with the command:
 
 ```
   python3 -m http.server
-```
-
-For earlier versions of python, the following should work:
-
-```
-  python -m SimpleHTTPServer
 ```
 
 Feel free to raise issues or make pull requests. The project is in active development.

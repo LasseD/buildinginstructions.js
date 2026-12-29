@@ -37,7 +37,7 @@ import { AssemblyManager } from './LDRAssemblies.js'
  * - idToTextureUrl(id) is used to translate a texture file name into the single position where the file can be fetched. By default the file name is made lower case and rpefixed 'textures/' to locate the texture file.
  * - cleanUpPrimitivesAndSubParts can be set to true to perform cleanup of internal geometries to decrease the amount of memory required.
  */
-let LDRLoader = function(onLoad, storage, options) {
+let LDRLoader = function (onLoad, storage, options) {
     let self = this;
 
     this.partTypes = {}; // id => true or part. id is typically something like "parts/3001.dat", and "model.mpd".
@@ -46,12 +46,12 @@ let LDRLoader = function(onLoad, storage, options) {
     this.texmapDataurls = []; // [id,mimetype,content] for sorting inline texmaps.
     this.unloadedFiles = 0;
 
-    this.onLoad = function() {
+    this.onLoad = function () {
         let unloaded = [];
-        for(let id in self.partTypes) {
-            if(self.partTypes.hasOwnProperty(id)) {
+        for (let id in self.partTypes) {
+            if (self.partTypes.hasOwnProperty(id)) {
                 let partType = self.partTypes[id];
-                if(partType === true) {
+                if (partType === true) {
                     unloaded.push(id);
                 }
             }
@@ -61,24 +61,24 @@ let LDRLoader = function(onLoad, storage, options) {
         onLoad();
     };
     function backupRetrievePartsFromStorage(loader, toBeFetched, onDone) {
-        if(!Generator.enabled) {
+        if (!Generator.enabled) {
             onDone(toBeFetched); // Can't do anything, so just pass on the list of parts to be fetched.
             return;
         }
         // Try to fetch those that can be generated:
         let improved = true;
-        while(improved) {
+        while (improved) {
             improved = false;
             let stillToBeFetched = [];
             let added = {};
             toBeFetched.forEach(id => {
-                if(added.hasOwnProperty(id)) {
+                if (added.hasOwnProperty(id)) {
                     return; // Already seen.
                 }
                 added[id] = true;
 
                 let pt = Generator.make(id);
-                if(pt) {
+                if (pt) {
                     loader.setPartType(pt);
                     // Check for sub-models:
                     pt.steps.forEach(step => step.subModels.forEach(sm => stillToBeFetched.push(sm.ID)));
@@ -92,25 +92,25 @@ let LDRLoader = function(onLoad, storage, options) {
         }
         onDone(toBeFetched);
     }
-    this.storage = storage || {retrievePartsFromStorage:backupRetrievePartsFromStorage};
+    this.storage = storage || { retrievePartsFromStorage: backupRetrievePartsFromStorage };
     this.options = options || {};
-    this.onProgress = this.options.onProgress || function(){};
+    this.onProgress = this.options.onProgress || function () { };
     this.onWarning = this.options.onWarning || console.dir;
     this.onError = this.options.onError || console.dir;
     this.loader = new THREE.FileLoader(this.options.manager || THREE.DefaultLoadingManager);
     this.physicalRenderingAge = this.options.physicalRenderingAge || 0;
     this.mainModel;
 
-    this.idToUrl = this.options.idToUrl || function(id) {
+    this.idToUrl = this.options.idToUrl || function (id) {
         let lowerID = id.toLowerCase();
-	if(!lowerID.endsWith(".dat")) { // Account for both .DAT and .dat
-	    return [lowerID];
-	}
-	return ["ldraw_parts/"+lowerID, "ldraw_unofficial/"+lowerID];
+        if (!lowerID.endsWith(".dat")) { // Account for both .DAT and .dat
+            return [lowerID];
+        }
+        return ["ldraw_parts/" + lowerID, "ldraw_unofficial/" + lowerID];
     };
 
-    this.idToTextureUrl = this.options.idToTextureUrl || function(id) {
-	return "textures/" + id.toLowerCase();
+    this.idToTextureUrl = this.options.idToTextureUrl || function (id) {
+        return "textures/" + id.toLowerCase();
     };
 
     this.cleanUpPrimitivesAndSubParts = this.options.cleanUpPrimitivesAndSubParts || false;
@@ -122,47 +122,47 @@ let LDRLoader = function(onLoad, storage, options) {
  * id is the file name to load. 
  * id is transformed using 'idToUrl' which can be parsed to the loader using the options parameter in the constructor.
  */
-LDRLoader.prototype.load = function(id) {
+LDRLoader.prototype.load = function (id) {
     let urls = this.idToUrl(id);
-    if(urls.length === 0) {
-	return; // No URL to load.
+    if (urls.length === 0) {
+        return; // No URL to load.
     }
     id = id.replace('\\', '/'); // Sanitize id.
 
-    if(this.partTypes[id]) { // Already loaded
-        if(this.partTypes[id] !== true) {
+    if (this.partTypes[id]) { // Already loaded
+        if (this.partTypes[id] !== true) {
             this.reportProgress(id);
         }
-	return;
+        return;
     }
     //console.log('Loading ' + id + ' -> ' + urls.join(' or '));
 
     this.partTypes[id] = true; // Temporary value to prevent concurrent fetching over network.
 
     let self = this;
-    let onFileLoaded = function(text) {
-	self.parse(text, id);
-	self.unloadedFiles--; // Warning - might have concurrency issue when two threads simultaneously update this!
-	self.reportProgress(id);
+    let onFileLoaded = function (text) {
+        self.parse(text, id);
+        self.unloadedFiles--; // Warning - might have concurrency issue when two threads simultaneously update this!
+        self.reportProgress(id);
     }
 
     let urlID = 0;
-    let onError = function(event) {
+    let onError = function (event) {
         urlID++;
-        if(urlID < urls.length) {
+        if (urlID < urls.length) {
             self.loader.load(urls[urlID], onFileLoaded, undefined, onError);
         }
         else {
             self.unloadedFiles--; // Can't load this. Show a box if possible:
-            if(Generator.enabled) {
+            if (Generator.enabled) {
                 let pt = Generator.bx(4095, 63); // Box
                 pt.ID = pt.name = id;
                 pt.modelDescription = 'Showing a box in the absense of part ' + id;
                 self.partTypes[id] = pt;
             }
-            
-  	    self.reportProgress(id);
-            self.onError({message:event.currentTarget?event.currentTarget.statusText:'Error during loading', subModel:id});
+
+            self.reportProgress(id);
+            self.onError({ message: event.currentTarget ? event.currentTarget.statusText : 'Error during loading', subModel: id });
         }
     }
 
@@ -174,7 +174,7 @@ LDRLoader.prototype.load = function(id) {
  * Attempt to load multiple files (identified by 'ids', an array od ID's of the files).
  * This method will try to fetch the files from 'storage' prior to loading using 'loader'.
  */
-LDRLoader.prototype.loadMultiple = function(ids) {
+LDRLoader.prototype.loadMultiple = function (ids) {
     let self = this;
     function onStorageFetchingDone(unloadedParts) {
         unloadedParts.forEach(id => self.load(id));
@@ -195,24 +195,24 @@ LDRLoader.prototype.loadMultiple = function(ids) {
  *
  * id is the id/name of the (sub)file.
  */
-LDRLoader.prototype.reportProgress = function(id) {
+LDRLoader.prototype.reportProgress = function (id) {
     this.onProgress(id);
-    if(this.unloadedFiles === 0) {
-	this.onLoad();
+    if (this.unloadedFiles === 0) {
+        this.onLoad();
     }
 };
 
-LDRLoader.prototype.parseColor = function(colorID) {
-    if(colorID.length === 9 && colorID.substring(0, 3) === '0x2') {
-	// Direct color: https://www.ldraw.org/article/218.html
-	let hexValue = parseInt(colorID.substring(3), 16);
-	Colors[hexValue] = {name:'Direct color 0x2'+colorID, value:hexValue, edge:hexValue, direct:colorID};
-	return hexValue;
+LDRLoader.prototype.parseColor = function (colorID) {
+    if (colorID.length === 9 && colorID.substring(0, 3) === '0x2') {
+        // Direct color: https://www.ldraw.org/article/218.html
+        let hexValue = parseInt(colorID.substring(3), 16);
+        Colors[hexValue] = { name: 'Direct color 0x2' + colorID, value: hexValue, edge: hexValue, direct: colorID };
+        return hexValue;
     }
-    if(Colors[colorID] === undefined) {
-	// This color might be on the form "0x2995220", such as seen in 3626bps5.dat:
-	this.onWarning({message:'Unknown color "' + colorID + '". Black (0) will be shown instead.', line:i, subModel:part.ID});
-	return 0;
+    if (Colors[colorID] === undefined) {
+        // This color might be on the form "0x2995220", such as seen in 3626bps5.dat:
+        this.onWarning({ message: 'Unknown color "' + colorID + '". Black (0) will be shown instead.', line: i, subModel: part.ID });
+        return 0;
     }
     return parseInt(colorID);
 };
@@ -223,7 +223,7 @@ LDRLoader.prototype.parseColor = function(colorID) {
  * data is the plain text file content.
  */
 LDRLoader.textureLoader = new THREE.TextureLoader();
-LDRLoader.prototype.parse = function(data, defaultID) {
+LDRLoader.prototype.parse = function (data, defaultID) {
     let parseStartTime = new Date();
     let self = this;
 
@@ -237,11 +237,11 @@ LDRLoader.prototype.parse = function(data, defaultID) {
     let step = new LDRStep();
     let loadedParts = [];
     function closeStep(keepRotation) {
-	part.addStep(step);
-	let rot = step.rotation;
-	step = new LDRStep();
-	if(keepRotation && rot !== null) {
-	    step.rotation = rot.clone();
+        part.addStep(step);
+        let rot = step.rotation;
+        step = new LDRStep();
+        if (keepRotation && rot !== null) {
+            step.rotation = rot.clone();
         }
     }
 
@@ -257,396 +257,396 @@ LDRLoader.prototype.parse = function(data, defaultID) {
     let inTexmapFallback = false;
 
     let dataLines = data.split(/(\r\n)|\n/);
-    for(let i = 0; i < dataLines.length; i++) {
-	let line = dataLines[i];
-	if(!line) {
-	    continue; // Empty line, or 'undefined' due to '\r\n' split.
-	}
-
-	let parts = line.split(' ').filter(x => x !== ''); // Remove empty strings.
-	if(parts.length <= 1) {
-	    continue; // Empty/ empty comment line
+    for (let i = 0; i < dataLines.length; i++) {
+        let line = dataLines[i];
+        if (!line) {
+            continue; // Empty line, or 'undefined' due to '\r\n' split.
         }
-	let lineType = parseInt(parts[0]);
-        if(lineType === 0 && parts.length > 2 && texmapPlacement && parts[1] === '!:') {
+
+        let parts = line.split(' ').filter(x => x !== ''); // Remove empty strings.
+        if (parts.length <= 1) {
+            continue; // Empty/ empty comment line
+        }
+        let lineType = parseInt(parts[0]);
+        if (lineType === 0 && parts.length > 2 && texmapPlacement && parts[1] === '!:') {
             parts = parts.slice(2); // Texmap content.
             lineType = parseInt(parts[0]);
         }
 
-	//console.log('Parsing line', i, 'of type', lineType, ':', line); // Useful if you encounter parse errors.
+        //console.log('Parsing line', i, 'of type', lineType, ':', line); // Useful if you encounter parse errors.
 
-	let is = type => (parts.length >= 3 && type === parts[1]);
+        let is = type => (parts.length >= 3 && type === parts[1]);
 
-	if(inNoFile) { // Skip all NOFILE content:
-	    if(is("FILE") || is("!DATA")) { // https://www.ldraw.org/article/47.html
-		inNoFile = false;
-	    }
-	    else {
-		continue;
-	    }
-	}
+        if (inNoFile) { // Skip all NOFILE content:
+            if (is("FILE") || is("!DATA")) { // https://www.ldraw.org/article/47.html
+                inNoFile = false;
+            }
+            else {
+                continue;
+            }
+        }
 
         let colorID;
-	if(lineType !== 0) {
-	    colorID = self.parseColor(parts[1]);
-	}
+        if (lineType !== 0) {
+            colorID = self.parseColor(parts[1]);
+        }
 
         // Expire texmapPlacement:
-        if(texmapPlacement && texmapPlacement.used) {
+        if (texmapPlacement && texmapPlacement.used) {
             texmapPlacement = null;
         }
 
         // Set the model description
-        if(!part.modelDescription && modelDescription) {
-	    part.modelDescription = modelDescription;
-	    if(modelDescription.startsWith("~Unknown part ")) { // TODO: This piece of code is specific to Brickhub.org and should be generalised.
-		self.onError({message:'Unknown part "' + part.ID + '". Please <a href="../upload.php">upload</a> this part for it to be shown correctly in this model. If you do not have it, perhaps you can find it <a href="https://www.ldraw.org/cgi-bin/ptscan.cgi?q=' + part.ID + '">here on LDraw.org</a>. For now it will be shown as a cube. <a href="#" onclick="bump();">Click here</a> once the part has been uploaded to load it into the model.', line:i, subModel:part.ID});
-	    }
-	    modelDescription = null; // Ready for next part.
+        if (!part.modelDescription && modelDescription) {
+            part.modelDescription = modelDescription;
+            if (modelDescription.startsWith("~Unknown part ")) { // TODO: This piece of code is specific to Brickhub.org and should be generalised.
+                self.onError({ message: 'Unknown part "' + part.ID + '". Please <a href="../upload.php">upload</a> this part for it to be shown correctly in this model. If you do not have it, perhaps you can find it <a href="https://www.ldraw.org/cgi-bin/ptscan.cgi?q=' + part.ID + '">here on LDraw.org</a>. For now it will be shown as a cube. <a href="#" onclick="bump();">Click here</a> once the part has been uploaded to load it into the model.', line: i, subModel: part.ID });
+            }
+            modelDescription = null; // Ready for next part.
         }
 
         let p1, p2, p3, p4; // Used in switch.
-	switch(lineType) {
-	case 0:
-            let saveThisCommentLine = true;
+        switch (lineType) {
+            case 0:
+                let saveThisCommentLine = true;
 
-            function handleFileLine(originalFileName) {
-                let fileName = originalFileName.toLowerCase().replace('\\', '/'); // Normalize the name by bringing to lower case and replacing backslashes:
-                localCull = true;
-                saveThisCommentLine = false;
-                let isEmpty = part.steps.length === 0 && step.isEmpty();
-                
-                if(isEmpty && !self.mainModel) { // First model
-                    self.mainModel = part.ID = fileName;
-                }
-                else if(isEmpty && self.mainModel && self.mainModel === part.ID) {
-                    console.warn("Special case: Main model ID change from " + part.ID + " to " + fileName);
-                    self.mainModel = part.ID = fileName;
-                }
-                else { // Close model and start new as no FILE directive has been encountered:
-                    closeStep(false);
-                    
-                    if(!part.ID) { // No ID in main model: 
-                        console.warn(originalFileName,'No ID in main model - setting default ID', defaultID);
-			console.dir(part); console.dir(step);
-                        part.ID = defaultID;
-			if(!self.mainModel) {
-			    self.mainModel = defaultID;
-			}
-                    }
-                    if(!skipPart) {
-                        self.setPartType(part);
-                        loadedParts.push(part.ID);
-                    }
-                    skipPart = false;
-                    self.onProgress(part.ID);
-                    
-                    part = new LDRPartType();
-                    inHeader = true;
-                    part.ID = fileName;
-                }
-                part.name = originalFileName;
-		modelDescription = null;
-            }
-
-	    if(is("FILE")) {
-		hasFILE = true;
-		handleFileLine(parts.slice(2).join(" "));
-                saveThisCommentLine = false;
-	    }
-	    else if(!hasFILE && is("file")) { // Special case where some very old files use '0 file' instead of the proper '0 FILE':
-		handleFileLine(parts.slice(2).join(" "));		
-                saveThisCommentLine = false;
-	    }
-	    else if(is("Name:")) {
-		part.name = parts.slice(2).join(" ");
-                saveThisCommentLine = false;
-	    }
-	    else if(is("Author:")) {
-		part.author = parts.slice(2).join(" ");
-                saveThisCommentLine = false;
-	    }
-	    else if(is("!LICENSE")) {
-		part.license = parts.slice(2).join(" ");
-                saveThisCommentLine = false;
-	    }
-	    else if(is("!LDRAW_ORG")) {
-		part.ldraw_org = parts.slice(2).join(" ");
-                saveThisCommentLine = false;
-	    }
-	    else if(is("!CMDLINE")) {
-		part.preferredColor = parseInt(parts[2].substring(2));
-                saveThisCommentLine = false;
-	    }
-	    else if(parts[1] === "NOFILE") { // Skip all NOFILE content:
-		inNoFile = true;
-                saveThisCommentLine = false;
-	    }
-	    else if(parts[1] === "BFC") {
-		// BFC documentation: http://www.ldraw.org/article/415
-		let option = parts[2];
-		switch(option) {
-		case "CERTIFY":
-		    part.certifiedBFC = true;
-		    part.CCW = CCW = true;
-                    saveThisCommentLine = false;
-		    break;
-		case "NOCERTIFY":
-		    part.certifiedBFC = false;
-		    part.CCW = CCW = true; // Doens't matter since there is no culling.
-                    saveThisCommentLine = false;
-		    break;
-		case "INVERTNEXT":
-                    invertNext = true;
-		    break;
-		case "CLIP":
+                function handleFileLine(originalFileName) {
+                    let fileName = originalFileName.toLowerCase().replace('\\', '/'); // Normalize the name by bringing to lower case and replacing backslashes:
                     localCull = true;
-		    break;
-		case "NOCLIP":
-                    localCull = false;
-		    break;
-		}
+                    saveThisCommentLine = false;
+                    let isEmpty = part.steps.length === 0 && step.isEmpty();
 
-		// Handle CW/CCW:
-		if(parts[parts.length-1] === "CCW") {
-                    part.CCW = CCW = true;
-		}
-		else if(parts[parts.length-1] === "CW") {
-                    part.CCW = CCW = false;
-		}
-	    }
-	    else if(parts[1] === "STEP") {
-		closeStep(true);
-                saveThisCommentLine = false;
-	    }
-	    else if(parts[1] === "ROTSTEP") {
-		if(parts.length >= 5) {
-		    step.rotation = new LDRStepRotation(parts[2], parts[3], parts[4], (parts.length === 5 ? "REL" : parts[5]));
-		}
-		else if(parts.length === 3 && parts[2] === "END") {
-		    step.rotation = null;
-		}
-		closeStep(true);
-                saveThisCommentLine = false;
-	    }
-	    else if(parts[1] === "!BRICKHUB_INLINED") {
-		part.inlined = parts.length === 3 ? parts[2] : 'UNKNOWN';
-                saveThisCommentLine = false;
-	    }
-	    else if(parts[1] === "!TEXMAP") {
-                if(texmapPlacement) { // Expect "0 !TEXMAP FALLBACK" or "0 !TEXMAP END"
-                    if(!(parts.length === 3 && (parts[2] === 'FALLBACK' || parts[2] === 'END'))) {
-                        self.onWarning({message:'Unexpected !TEXMAP line. Expected FALLBACK or END line. Found: "' + line + '".', line:i, subModel:part.ID});
-                        inTexmapFallback = false;
-                        texmapPlacement = null;
+                    if (isEmpty && !self.mainModel) { // First model
+                        self.mainModel = part.ID = fileName;
                     }
-                    else if(parts[2] === 'FALLBACK') {
-                        inTexmapFallback = true;
+                    else if (isEmpty && self.mainModel && self.mainModel === part.ID) {
+                        console.warn("Special case: Main model ID change from " + part.ID + " to " + fileName);
+                        self.mainModel = part.ID = fileName;
                     }
-                    else { // !TEXMAP END
-                        inTexmapFallback = false;
-                        texmapPlacement = null;
+                    else { // Close model and start new as no FILE directive has been encountered:
+                        closeStep(false);
+
+                        if (!part.ID) { // No ID in main model: 
+                            console.warn(originalFileName, 'No ID in main model - setting default ID', defaultID);
+                            console.dir(part); console.dir(step);
+                            part.ID = defaultID;
+                            if (!self.mainModel) {
+                                self.mainModel = defaultID;
+                            }
+                        }
+                        if (!skipPart) {
+                            self.setPartType(part);
+                            loadedParts.push(part.ID);
+                        }
+                        skipPart = false;
+                        self.onProgress(part.ID);
+
+                        part = new LDRPartType();
+                        inHeader = true;
+                        part.ID = fileName;
                     }
+                    part.name = originalFileName;
+                    modelDescription = null;
                 }
-                else { // Expect 0 !TEXMAP START | NEXT...
-                    texmapPlacement = new TexmapPlacement();
-                    texmapPlacement.setFromParts(parts);
-                    if(texmapPlacement.error) {
-                        self.onWarning({message:texmapPlacement.error + ': "' + line + '"', line:i, subModel:part.ID});
-                        texmapPlacement = null;
-                    }
-                }
-                saveThisCommentLine = false;
-	    }
-	    else if(is("!DATA")) { // Inline texmap : https://www.ldraw.org/article/47.html
-                if(parts[2] !== 'START') { // File name on !DATA line (not '0 !DATA START' from preliminary versions):
+
+                if (is("FILE")) {
+                    hasFILE = true;
                     handleFileLine(parts.slice(2).join(" "));
+                    saveThisCommentLine = false;
                 }
-                skipPart = true; // Don't save the texmap as a part.
+                else if (!hasFILE && is("file")) { // Special case where some very old files use '0 file' instead of the proper '0 FILE':
+                    handleFileLine(parts.slice(2).join(" "));
+                    saveThisCommentLine = false;
+                }
+                else if (is("Name:")) {
+                    part.name = parts.slice(2).join(" ");
+                    saveThisCommentLine = false;
+                }
+                else if (is("Author:")) {
+                    part.author = parts.slice(2).join(" ");
+                    saveThisCommentLine = false;
+                }
+                else if (is("!LICENSE")) {
+                    part.license = parts.slice(2).join(" ");
+                    saveThisCommentLine = false;
+                }
+                else if (is("!LDRAW_ORG")) {
+                    part.ldraw_org = parts.slice(2).join(" ");
+                    saveThisCommentLine = false;
+                }
+                else if (is("!CMDLINE")) {
+                    part.preferredColor = parseInt(parts[2].substring(2));
+                    saveThisCommentLine = false;
+                }
+                else if (parts[1] === "NOFILE") { // Skip all NOFILE content:
+                    inNoFile = true;
+                    saveThisCommentLine = false;
+                }
+                else if (parts[1] === "BFC") {
+                    // BFC documentation: http://www.ldraw.org/article/415
+                    let option = parts[2];
+                    switch (option) {
+                        case "CERTIFY":
+                            part.certifiedBFC = true;
+                            part.CCW = CCW = true;
+                            saveThisCommentLine = false;
+                            break;
+                        case "NOCERTIFY":
+                            part.certifiedBFC = false;
+                            part.CCW = CCW = true; // Doens't matter since there is no culling.
+                            saveThisCommentLine = false;
+                            break;
+                        case "INVERTNEXT":
+                            invertNext = true;
+                            break;
+                        case "CLIP":
+                            localCull = true;
+                            break;
+                        case "NOCLIP":
+                            localCull = false;
+                            break;
+                    }
 
-                // Take over parsing in order to read full encoded block:
-                let encodedContent = '';
-                // Parse encoded content:
-                i++;
-                for(; i < dataLines.length; i++) {
-                    line = dataLines[i];
-                    if(!line) {
-                        continue; // No line
+                    // Handle CW/CCW:
+                    if (parts[parts.length - 1] === "CCW") {
+                        part.CCW = CCW = true;
                     }
-                    parts = line.split(' ').filter(x => x !== '');
-                    if(parts.length <= 1) {
-                        continue; // Empty/ empty comment line
-                    }
-                    lineType = parseInt(parts[0]);
-                    if(lineType === 0 && parts.length === 3 && parts[1] === '!DATA' && parts[2] === 'END') {
-                        break; // Special end tag (in case we have encountered a preliminary implementation of inline TEXMAP)
-                    }
-                    if(!(lineType === 0 && parts[1].startsWith('!:'))) {
-                        i--;
-                        break; // Done parsing
-                    }
-
-                    encodedContent += parts[1].substring(2); // In case of '!:CONTENT_WITHHOUT_SPACE' (people forget the space)
-                    if(parts.length > 2) {
-                        encodedContent += parts.slice(2).join(''); // Add remainder of line
+                    else if (parts[parts.length - 1] === "CW") {
+                        part.CCW = CCW = false;
                     }
                 }
-
-                let detectMimetype = id => id.endsWith('jpg') || id.endsWith('jpeg') ? 'jpeg' : 'png'; // Only png supported according to the spec.
-		let pid = part.ID;
-                let mimetype = detectMimetype(pid);
-                let dataurl = 'data:image/' + mimetype + ';base64,' + encodedContent;
-                self.texmapDataurls.push({id:pid, mimetype:mimetype, content:encodedContent});
-
-                self.texmaps[pid] = true;
-                self.texmapListeners[pid] = [];
-
-		LDRLoader.textureLoader.load(
-		    dataurl,
-		    function(texture) {
-			self.texmaps[pid] = texture;
-			self.texmapListeners[pid].forEach(x => x(texture));
-			self.reportProgress(pid);
-		    },
-		    self.onError
-		);
-
-                saveThisCommentLine = false;
-	    }
-	    else if(STUDIO.handleCommentLine(part, parts)) {
-                saveThisCommentLine = false;
-	    }
-	    else if(LDCAD.handleCommentLine(part, parts)) {
-                saveThisCommentLine = false;
-	    }
-	    else if(is("!PREVIEW")) {
-		colorID = self.parseColor(parts[2]);
-		for(let j = 3; j < 15; j++) {
-		    parts[j] = parseFloat(parts[j]);
-		}
-		let position = new THREE.Vector3(parts[3], parts[4], parts[5]);
-		let rotation = new THREE.Matrix3();
-		rotation.set(parts[6],  parts[7],  parts[8],
-			     parts[9],  parts[10],  parts[11],
-			     parts[12], parts[13], parts[14]);
-		part.preview = new LDRPartDescription(colorID, position, rotation);
-		saveThisCommentLine = false;
-	    }
-	    else if(parts[1][0] === "!") {
-		if(is("!THEME") ||
-		   is("!HELP") ||
-		   is("!KEYWORDS") ||
-		   is("!HISTORY") ||
-		   is("!LPUB") ||
-		   is("!LDCAD") ||
-		   is("!LEOCAD") ||
-		   is("!CATEGORY")) {
-		    // Simply store known commands as header lines.
-		}
-		else {
-		    invertNext = false;
-		    self.onWarning({message:'Unknown LDraw command "' + parts[1] + '" is ignored.', line:i, subModel:part.ID});
-		}
-	    }
-	    else {
-		invertNext = false;
-		modelDescription = line.substring(2).trim();
-                if(inHeader) {
-                    saveThisCommentLine = false; // modelDescription is expected to be the description line in the header, so do not save it.
+                else if (parts[1] === "STEP") {
+                    closeStep(true);
+                    saveThisCommentLine = false;
                 }
-	    }
-	    
-	    // TODO: Buffer exchange commands
+                else if (parts[1] === "ROTSTEP") {
+                    if (parts.length >= 5) {
+                        step.rotation = new LDRStepRotation(parts[2], parts[3], parts[4], (parts.length === 5 ? "REL" : parts[5]));
+                    }
+                    else if (parts.length === 3 && parts[2] === "END") {
+                        step.rotation = null;
+                    }
+                    closeStep(true);
+                    saveThisCommentLine = false;
+                }
+                else if (parts[1] === "!BRICKHUB_INLINED") {
+                    part.inlined = parts.length === 3 ? parts[2] : 'UNKNOWN';
+                    saveThisCommentLine = false;
+                }
+                else if (parts[1] === "!TEXMAP") {
+                    if (texmapPlacement) { // Expect "0 !TEXMAP FALLBACK" or "0 !TEXMAP END"
+                        if (!(parts.length === 3 && (parts[2] === 'FALLBACK' || parts[2] === 'END'))) {
+                            self.onWarning({ message: 'Unexpected !TEXMAP line. Expected FALLBACK or END line. Found: "' + line + '".', line: i, subModel: part.ID });
+                            inTexmapFallback = false;
+                            texmapPlacement = null;
+                        }
+                        else if (parts[2] === 'FALLBACK') {
+                            inTexmapFallback = true;
+                        }
+                        else { // !TEXMAP END
+                            inTexmapFallback = false;
+                            texmapPlacement = null;
+                        }
+                    }
+                    else { // Expect 0 !TEXMAP START | NEXT...
+                        texmapPlacement = new TexmapPlacement();
+                        texmapPlacement.setFromParts(parts);
+                        if (texmapPlacement.error) {
+                            self.onWarning({ message: texmapPlacement.error + ': "' + line + '"', line: i, subModel: part.ID });
+                            texmapPlacement = null;
+                        }
+                    }
+                    saveThisCommentLine = false;
+                }
+                else if (is("!DATA")) { // Inline texmap : https://www.ldraw.org/article/47.html
+                    if (parts[2] !== 'START') { // File name on !DATA line (not '0 !DATA START' from preliminary versions):
+                        handleFileLine(parts.slice(2).join(" "));
+                    }
+                    skipPart = true; // Don't save the texmap as a part.
 
-	    if(saveThisCommentLine) {
-                let fileLine = new Line0(parts.slice(1).join(' '));
-                if(step.subModels.length > 0) {
-                    step.subModels[step.subModels.length-1].commentLines.push(fileLine);
+                    // Take over parsing in order to read full encoded block:
+                    let encodedContent = '';
+                    // Parse encoded content:
+                    i++;
+                    for (; i < dataLines.length; i++) {
+                        line = dataLines[i];
+                        if (!line) {
+                            continue; // No line
+                        }
+                        parts = line.split(' ').filter(x => x !== '');
+                        if (parts.length <= 1) {
+                            continue; // Empty/ empty comment line
+                        }
+                        lineType = parseInt(parts[0]);
+                        if (lineType === 0 && parts.length === 3 && parts[1] === '!DATA' && parts[2] === 'END') {
+                            break; // Special end tag (in case we have encountered a preliminary implementation of inline TEXMAP)
+                        }
+                        if (!(lineType === 0 && parts[1].startsWith('!:'))) {
+                            i--;
+                            break; // Done parsing
+                        }
+
+                        encodedContent += parts[1].substring(2); // In case of '!:CONTENT_WITHHOUT_SPACE' (people forget the space)
+                        if (parts.length > 2) {
+                            encodedContent += parts.slice(2).join(''); // Add remainder of line
+                        }
+                    }
+
+                    let detectMimetype = id => id.endsWith('jpg') || id.endsWith('jpeg') ? 'jpeg' : 'png'; // Only png supported according to the spec.
+                    let pid = part.ID;
+                    let mimetype = detectMimetype(pid);
+                    let dataurl = 'data:image/' + mimetype + ';base64,' + encodedContent;
+                    self.texmapDataurls.push({ id: pid, mimetype: mimetype, content: encodedContent });
+
+                    self.texmaps[pid] = true;
+                    self.texmapListeners[pid] = [];
+
+                    LDRLoader.textureLoader.load(
+                        dataurl,
+                        function (texture) {
+                            self.texmaps[pid] = texture;
+                            self.texmapListeners[pid].forEach(x => x(texture));
+                            self.reportProgress(pid);
+                        },
+                        self.onError
+                    );
+
+                    saveThisCommentLine = false;
+                }
+                else if (STUDIO.handleCommentLine(part, parts)) {
+                    saveThisCommentLine = false;
+                }
+                else if (LDCAD.handleCommentLine(part, parts)) {
+                    saveThisCommentLine = false;
+                }
+                else if (is("!PREVIEW")) {
+                    colorID = self.parseColor(parts[2]);
+                    for (let j = 3; j < 15; j++) {
+                        parts[j] = parseFloat(parts[j]);
+                    }
+                    let position = new THREE.Vector3(parts[3], parts[4], parts[5]);
+                    let rotation = new THREE.Matrix3();
+                    rotation.set(parts[6], parts[7], parts[8],
+                        parts[9], parts[10], parts[11],
+                        parts[12], parts[13], parts[14]);
+                    part.preview = new LDRPartDescription(colorID, position, rotation);
+                    saveThisCommentLine = false;
+                }
+                else if (parts[1][0] === "!") {
+                    if (is("!THEME") ||
+                        is("!HELP") ||
+                        is("!KEYWORDS") ||
+                        is("!HISTORY") ||
+                        is("!LPUB") ||
+                        is("!LDCAD") ||
+                        is("!LEOCAD") ||
+                        is("!CATEGORY")) {
+                        // Simply store known commands as header lines.
+                    }
+                    else {
+                        invertNext = false;
+                        self.onWarning({ message: 'Unknown LDraw command "' + parts[1] + '" is ignored.', line: i, subModel: part.ID });
+                    }
                 }
                 else {
-                    part.headerLines.push(fileLine);
+                    invertNext = false;
+                    modelDescription = line.substring(2).trim();
+                    if (inHeader) {
+                        saveThisCommentLine = false; // modelDescription is expected to be the description line in the header, so do not save it.
+                    }
                 }
-            }
-	    break;
-	case 1: // 1 <colour> x y z a b c d e f g h i <file>
-	    for(let j = 2; j < 14; j++) {
-		parts[j] = parseFloat(parts[j]);
-            }
-	    let position = new THREE.Vector3(parts[2], parts[3], parts[4]);
-	    let rotation = new THREE.Matrix3();
-	    rotation.set(parts[5],  parts[6],  parts[7],
-			 parts[8],  parts[9],  parts[10], 
-			 parts[11], parts[12], parts[13]);
-	    let subModelID = parts.slice(14).join(" ").toLowerCase().replace('\\', '/');
-	    let subModel = new LDRPartDescription(colorID, position, rotation, subModelID, part.certifiedBFC && localCull, invertNext, texmapPlacement);
 
-            (inTexmapFallback ? texmapPlacement.fallback : step).addSubModel(subModel);
+                // TODO: Buffer exchange commands
 
-            inHeader = false;
-	    invertNext = false;
-	    break;
-	case 2: // Line "2 <colour> x1 y1 z1 x2 y2 z2"
-	    p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
-	    p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
+                if (saveThisCommentLine) {
+                    let fileLine = new Line0(parts.slice(1).join(' '));
+                    if (step.subModels.length > 0) {
+                        step.subModels[step.subModels.length - 1].commentLines.push(fileLine);
+                    }
+                    else {
+                        part.headerLines.push(fileLine);
+                    }
+                }
+                break;
+            case 1: // 1 <colour> x y z a b c d e f g h i <file>
+                for (let j = 2; j < 14; j++) {
+                    parts[j] = parseFloat(parts[j]);
+                }
+                let position = new THREE.Vector3(parts[2], parts[3], parts[4]);
+                let rotation = new THREE.Matrix3();
+                rotation.set(parts[5], parts[6], parts[7],
+                    parts[8], parts[9], parts[10],
+                    parts[11], parts[12], parts[13]);
+                let subModelID = parts.slice(14).join(" ").toLowerCase().replace('\\', '/');
+                let subModel = new LDRPartDescription(colorID, position, rotation, subModelID, part.certifiedBFC && localCull, invertNext, texmapPlacement);
 
-            (inTexmapFallback ? texmapPlacement.fallback : step).addLine(colorID, p1, p2, texmapPlacement);
+                (inTexmapFallback ? texmapPlacement.fallback : step).addSubModel(subModel);
 
-            inHeader = false;
-	    invertNext = false;
-	    break;
-	case 3: // 3 <colour> x1 y1 z1 x2 y2 z2 x3 y3 z3 [u1 v1 u2 v2 u3 v3]
-	    p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
-	    p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
-	    p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
-	    if(parts.length === 17) { // Parse texmap UV's
-                localCull = false; // Double-side the texmaps on the triangles.
-		texmapPlacement = STUDIO.handleTriangleLine(part, parts);
-	    }
+                inHeader = false;
+                invertNext = false;
+                break;
+            case 2: // Line "2 <colour> x1 y1 z1 x2 y2 z2"
+                p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
+                p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
 
-            (inTexmapFallback ? texmapPlacement.fallback : step).addTriangle(colorID, p1, p2, p3, part.certifiedBFC && localCull, CCW === invertNext, texmapPlacement);
+                (inTexmapFallback ? texmapPlacement.fallback : step).addLine(colorID, p1, p2, texmapPlacement);
 
-            inHeader = false;
-	    invertNext = false;
-	    break;
-	case 4: // 4 <colour> x1 y1 z1 x2 y2 z2 x3 y3 z3 x4 y4 z4
-	    p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
-	    p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
-	    p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
-	    p4 = new THREE.Vector3(parseFloat(parts[11]), parseFloat(parts[12]), parseFloat(parts[13]));
-	    if(!part.certifiedBFC || !localCull) {
-		step.cull = false; // Ensure no culling when step is handled.
-            }
+                inHeader = false;
+                invertNext = false;
+                break;
+            case 3: // 3 <colour> x1 y1 z1 x2 y2 z2 x3 y3 z3 [u1 v1 u2 v2 u3 v3]
+                p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
+                p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
+                p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
+                if (parts.length === 17) { // Parse texmap UV's
+                    localCull = false; // Double-side the texmaps on the triangles.
+                    texmapPlacement = STUDIO.handleTriangleLine(part, parts);
+                }
 
-            (inTexmapFallback ? texmapPlacement.fallback : step).addQuad(colorID, p1, p2, p3, p4, part.certifiedBFC && localCull, CCW === invertNext, texmapPlacement);
+                (inTexmapFallback ? texmapPlacement.fallback : step).addTriangle(colorID, p1, p2, p3, part.certifiedBFC && localCull, CCW === invertNext, texmapPlacement);
 
-            inHeader = false;
-	    invertNext = false;
-	    break;
-	case 5: // Conditional lines:
-	    p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
-	    p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
-	    p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
-	    p4 = new THREE.Vector3(parseFloat(parts[11]), parseFloat(parts[12]), parseFloat(parts[13]));
+                inHeader = false;
+                invertNext = false;
+                break;
+            case 4: // 4 <colour> x1 y1 z1 x2 y2 z2 x3 y3 z3 x4 y4 z4
+                p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
+                p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
+                p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
+                p4 = new THREE.Vector3(parseFloat(parts[11]), parseFloat(parts[12]), parseFloat(parts[13]));
+                if (!part.certifiedBFC || !localCull) {
+                    step.cull = false; // Ensure no culling when step is handled.
+                }
 
-            (inTexmapFallback ? texmapPlacement.fallback : step).addConditionalLine(colorID, p1, p2, p3, p4, texmapPlacement);
+                (inTexmapFallback ? texmapPlacement.fallback : step).addQuad(colorID, p1, p2, p3, p4, part.certifiedBFC && localCull, CCW === invertNext, texmapPlacement);
 
-            inHeader = false;
-	    invertNext = false;
-	    break;
-        default:
-            self.onWarning({message:'Unknown command "' + parts[1] + '" is ignored.', line:i, subModel:part.ID});
-            break;
-	}
+                inHeader = false;
+                invertNext = false;
+                break;
+            case 5: // Conditional lines:
+                p1 = new THREE.Vector3(parseFloat(parts[2]), parseFloat(parts[3]), parseFloat(parts[4]));
+                p2 = new THREE.Vector3(parseFloat(parts[5]), parseFloat(parts[6]), parseFloat(parts[7]));
+                p3 = new THREE.Vector3(parseFloat(parts[8]), parseFloat(parts[9]), parseFloat(parts[10]));
+                p4 = new THREE.Vector3(parseFloat(parts[11]), parseFloat(parts[12]), parseFloat(parts[13]));
+
+                (inTexmapFallback ? texmapPlacement.fallback : step).addConditionalLine(colorID, p1, p2, p3, p4, texmapPlacement);
+
+                inHeader = false;
+                invertNext = false;
+                break;
+            default:
+                self.onWarning({ message: 'Unknown command "' + parts[1] + '" is ignored.', line: i, subModel: part.ID });
+                break;
+        }
     }
 
     part.addStep(step);
-    if(!part.ID) {
+    if (!part.ID) {
         part.ID = defaultID; // No name given in file.
-        if(!this.mainModel) {
+        if (!this.mainModel) {
             this.mainModel = part.ID;
         }
     }
-    if(!skipPart) {
+    if (!skipPart) {
         this.setPartType(part);
         loadedParts.push(part.ID);
     }
@@ -659,10 +659,10 @@ LDRLoader.prototype.parse = function(data, defaultID) {
     this.onPartsLoaded(loadedParts);
 
     // Save loaded parts into IndexedDB:
-    if(this.storage.db) {
-	if(this.options.hasOwnProperty('key') && this.options.hasOwnProperty('timestamp')) {
+    if (this.storage.db) {
+        if (this.options.hasOwnProperty('key') && this.options.hasOwnProperty('timestamp')) {
             self.storage.saveInstructionsToStorage(self, self.options.key, self.options.timestamp);
-	}
+        }
         self.storage.savePartsToStorage(loadedParts, self);
         // Do not call storage.db.close() as there might be other parts that should be saved.
     }
@@ -670,10 +670,10 @@ LDRLoader.prototype.parse = function(data, defaultID) {
     //console.log(loadedParts.length + ' LDraw file(s) read in ' + (new Date()-parseStartTime) + 'ms.');
 };
 
-LDRLoader.prototype.loadTexmaps = function() {
+LDRLoader.prototype.loadTexmaps = function () {
     let self = this;
-    if(TexmapPlacements.length > 0) {
-        if(!this.texmapLoader) {
+    if (TexmapPlacements.length > 0) {
+        if (!this.texmapLoader) {
             this.texmapLoader = new THREE.TextureLoader();
         }
 
@@ -682,20 +682,20 @@ LDRLoader.prototype.loadTexmaps = function() {
             self.texmapListeners[file].forEach(x => x(texture));
         }
         TexmapPlacements.forEach(tmp => {
-                let file = tmp.file; // TODO: Can't currently handle glossmaps.
-                if(!self.texmaps.hasOwnProperty(file)) {
-                    self.texmaps[file] = true;
-                    self.texmapListeners[file] = [];
-                    self.texmapLoader.load(self.idToTextureUrl(file),
-                                           t => setTexture(t, file),
-                                           undefined,
-                                           e => self.onError({error:e, message:e.message, subModel:file}));
-                }
-            });
+            let file = tmp.file; // TODO: Can't currently handle glossmaps.
+            if (!self.texmaps.hasOwnProperty(file)) {
+                self.texmaps[file] = true;
+                self.texmapListeners[file] = [];
+                self.texmapLoader.load(self.idToTextureUrl(file),
+                    t => setTexture(t, file),
+                    undefined,
+                    e => self.onError({ error: e, message: e.message, subModel: file }));
+            }
+        });
     }
 }
 
-LDRLoader.prototype.generate = function(colorID, mc, taskList) {
+LDRLoader.prototype.generate = function (colorID, mc, taskList) {
     this.loadTexmaps();
 
     let mainModel = this.getMainModel();
@@ -703,33 +703,33 @@ LDRLoader.prototype.generate = function(colorID, mc, taskList) {
     // Place model in scene:
     let origo = new THREE.Vector3();
     let inv = new THREE.Matrix3();
-    inv.set(1,0,0, 0,-1,0, 0,0,-1); // Invert Y, and Z-axis for LDraw
-    
+    inv.set(1, 0, 0, 0, -1, 0, 0, 0, -1); // Invert Y, and Z-axis for LDraw
+
     // Generate the meshes:
     this.setReferencedFrom();
     mainModel.generateThreePart(this, colorID, origo, inv, true, false, mc, null, taskList);
 }
 
-LDRLoader.prototype.setReferencedFrom = function() {
+LDRLoader.prototype.setReferencedFrom = function () {
     let self = this;
-    if(this.cleanUpPrimitivesAndSubParts) {
-	self.applyOnPartTypes(pt => pt.setReferencedFrom(self));
+    if (this.cleanUpPrimitivesAndSubParts) {
+        self.applyOnPartTypes(pt => pt.setReferencedFrom(self));
     }
 }
 
-LDRLoader.prototype.onPartsLoaded = function(loadedParts) {
+LDRLoader.prototype.onPartsLoaded = function (loadedParts) {
     let self = this;
 
-    if(!loadedParts) {
-	loadedParts = [];
-	this.applyOnPartTypes(pt => loadedParts.push(pt));
+    if (!loadedParts) {
+        loadedParts = [];
+        this.applyOnPartTypes(pt => loadedParts.push(pt));
     }
-    
+
     // Load the unknown parts:    
     let unloadedPartsSet = {};
     let unloadedPartsList = [];
     function checkPart(id) {
-        if(!(self.partTypes.hasOwnProperty(id) || unloadedPartsSet.hasOwnProperty(id))) {
+        if (!(self.partTypes.hasOwnProperty(id) || unloadedPartsSet.hasOwnProperty(id))) {
             unloadedPartsSet[id] = true;
             unloadedPartsList.push(id);
         }
@@ -741,89 +741,89 @@ LDRLoader.prototype.onPartsLoaded = function(loadedParts) {
 
     // Clean up parts and purge those that are empty:
     loadedParts.forEach(pt => pt.cleanUp(self));
-    loadedParts.forEach(pt => {if(pt.steps.length === 0 && pt.ID !== 'empty.dat')self.purgePart(pt.ID);});
+    loadedParts.forEach(pt => { if (pt.steps.length === 0 && pt.ID !== 'empty.dat') self.purgePart(pt.ID); });
 
-    // Handle assemblies:
-    if(this.options.buildAssemblies) {
-	if(!this.assemblyManager) {
+    // Merge assemblies when unable to edit:
+    if (!this.options.canEdit) {
+        if (!this.assemblyManager) {
             this.assemblyManager = new AssemblyManager(this);
-	}
-	const AM = this.assemblyManager;
+        }
+        const AM = this.assemblyManager;
 
-	loadedParts.forEach(pt => AM.handlePartType(pt));
+        loadedParts.forEach(pt => AM.handlePartType(pt));
 
-	let handleAssemblies = pt => { 
-	    if(!pt.isPart) {
-		pt.steps.forEach(s => AM.handleStep(s).forEach(checkPart));
-	    }
-	};
-	loadedParts.forEach(handleAssemblies);
+        let handleAssemblies = pt => {
+            if (!pt.isPart) {
+                pt.steps.forEach(s => AM.handleStep(s).forEach(checkPart));
+            }
+        };
+        loadedParts.forEach(handleAssemblies);
     }
 
     // LDCad-specific generator handling:
     loadedParts.forEach(part => LDCAD.handlePart(self, part));
 
-    if(unloadedPartsList.length > 0) {
+    if (unloadedPartsList.length > 0) {
         self.loadMultiple(unloadedPartsList);
     }
 }
 
-LDRLoader.prototype.getPartType = function(id) {
-    if(!this.partTypes.hasOwnProperty(id)) {
+LDRLoader.prototype.getPartType = function (id) {
+    if (!this.partTypes.hasOwnProperty(id)) {
         let pt;
-	if(pt = Generator.make(id)) {
-	    return this.partTypes[id] = pt;
-	}
+        if (pt = Generator.make(id)) {
+            return this.partTypes[id] = pt;
+        }
 
-	if(!id.endsWith('.ldr') && this.partTypes.hasOwnProperty(id + '.ldr')) {
-	    id += '.ldr'; // Studio 2.0 sometimes does not include '.ldr'... because why would you follow a consistent and public standard when you can substitude it with your own inconsistent mess?
-	}
-	else {
+        if (!id.endsWith('.ldr') && this.partTypes.hasOwnProperty(id + '.ldr')) {
+            id += '.ldr'; // Studio 2.0 sometimes does not include '.ldr'... because why would you follow a consistent and public standard when you can substitude it with your own inconsistent mess?
+        }
+        else {
             return null; // Not found
-	}
+        }
     }
 
     let pt = this.partTypes[id];
-    if(pt === true) {
+    if (pt === true) {
         return null; // Not yet loaded
     }
     return pt;
 }
 
-LDRLoader.prototype.setPartType = function(pt) {
+LDRLoader.prototype.setPartType = function (pt) {
     this.partTypes[pt.ID] = pt;
-    if(this.options.buildAssemblies) {
-	if(!this.assemblyManager) {
+    if (!this.options.canEdit) {
+        if (!this.assemblyManager) {
             this.assemblyManager = new AssemblyManager(this);
-	}
-	this.assemblyManager.handlePartType(pt);
+        }
+        this.assemblyManager.handlePartType(pt);
     }
 }
 
-LDRLoader.prototype.getMainModel = function() {
-    if(!this.mainModel) {
+LDRLoader.prototype.getMainModel = function () {
+    if (!this.mainModel) {
         throw 'No main model set for ldrLoader!';
     }
-    if(!this.partTypes.hasOwnProperty(this.mainModel)) {
+    if (!this.partTypes.hasOwnProperty(this.mainModel)) {
         throw 'Inconsistent internal storage for ldrLoader: No main model!';
     }
     let pt = this.partTypes[this.mainModel];
-    if(pt === true) {
+    if (pt === true) {
         throw 'Main model not yet loaded!';
     }
     return pt;
 }
 
-LDRLoader.prototype.applyOnPartTypes = function(f) {
-    for(let id in this.partTypes) {
+LDRLoader.prototype.applyOnPartTypes = function (f) {
+    for (let id in this.partTypes) {
         let pt = this.getPartType(id);
-        if(pt) {
+        if (pt) {
             f(pt);
         }
     }
 }
 
-LDRLoader.prototype.toLDR = function() {
+LDRLoader.prototype.toLDR = function () {
     let self = this;
 
     // Part types:
@@ -833,13 +833,13 @@ LDRLoader.prototype.toLDR = function() {
     let seen = {}, seenDataUrls = {};
 
     function see(id) {
-	if(seen.hasOwnProperty(id)) {
-	    return;
-	}
+        if (seen.hasOwnProperty(id)) {
+            return;
+        }
 
-	seen[id] = true;
-	let pt = self.getPartType(id);
-        if(!pt.isPart || !(pt.inlined || pt.isOfficialLDraw())) {
+        seen[id] = true;
+        let pt = self.getPartType(id);
+        if (!pt.isPart || !(pt.inlined || pt.isOfficialLDraw())) {
             pt.steps.forEach(step => step.subModels.forEach(sm => see(sm.ID)));
         }
     }
@@ -848,16 +848,16 @@ LDRLoader.prototype.toLDR = function() {
     delete seen[mainModel.ID];
 
     this.applyOnPartTypes(pt => {
-        if(seen.hasOwnProperty(pt.ID) &&
-	   !(pt.inlined || pt.isOfficialLDraw())) {
+        if (seen.hasOwnProperty(pt.ID) &&
+            !(pt.inlined || pt.isOfficialLDraw())) {
             ret += pt.toLDR(self);
             pt.steps.forEach(step => step.getTexmapPlacements(seenDataUrls));
         }
     });
 
     let dataUrlsToOutput = {};
-    for(let idx in seenDataUrls) {
-        if(seenDataUrls.hasOwnProperty(idx)) {
+    for (let idx in seenDataUrls) {
+        if (seenDataUrls.hasOwnProperty(idx)) {
             dataUrlsToOutput[seenDataUrls[idx].file] = true;
         }
     }
@@ -865,12 +865,12 @@ LDRLoader.prototype.toLDR = function() {
     // Inline texmaps:
     const CHARACTERS_PER_LINE = 80;
     function outputDataUrl(id, mimetype, content) {
-        if(!dataUrlsToOutput.hasOwnProperty(id)) {
+        if (!dataUrlsToOutput.hasOwnProperty(id)) {
             return;
         }
         ret += "0 !DATA " + id + "\r\n";
         let lines = Math.ceil(content.length / CHARACTERS_PER_LINE);
-        for(let i = 0; i < content.length; i += CHARACTERS_PER_LINE) {
+        for (let i = 0; i < content.length; i += CHARACTERS_PER_LINE) {
             ret += "0 !: " + content.substr(i, CHARACTERS_PER_LINE) + "\r\n";
         }
         ret += "\r\n";
@@ -880,28 +880,28 @@ LDRLoader.prototype.toLDR = function() {
     return ret;
 }
 
-LDRLoader.prototype.substituteReplacementParts = function() {
+LDRLoader.prototype.substituteReplacementParts = function () {
     let self = this;
 
     let replacementMap = {};
     function buildReplacementMap(pt) {
-	if(pt.replacement) {
-	    replacementMap[pt.ID] = pt.replacement;
-	}
+        if (pt.replacement) {
+            replacementMap[pt.ID] = pt.replacement;
+        }
     }
     this.applyOnPartTypes(buildReplacementMap);
 
     function fixReplacedParts(pt) {
-	pt.steps.forEach(step => step.subModels.forEach(sm => {
-	    if(replacementMap.hasOwnProperty(sm.ID)) {
-		sm.ID = replacementMap[sm.ID]
-	    }
-	}));
+        pt.steps.forEach(step => step.subModels.forEach(sm => {
+            if (replacementMap.hasOwnProperty(sm.ID)) {
+                sm.ID = replacementMap[sm.ID]
+            }
+        }));
     }
     this.applyOnPartTypes(fixReplacedParts);
 }
 
-LDRLoader.prototype.unpack = function(obj) {
+LDRLoader.prototype.unpack = function (obj) {
     let self = this;
 
     let names = obj['names'].split('¤');
@@ -916,10 +916,10 @@ LDRLoader.prototype.unpack = function(obj) {
 
     // Unpack texmaps:
     let numberOfTexmaps = arrayI[idxI++];
-    for(let i = 0; i < numberOfTexmaps; i++) {
+    for (let i = 0; i < numberOfTexmaps; i++) {
         let tmp = new TexmapPlacement();
         [idxI, idxF, idxS] = tmp.unpackFrom(arrayI, arrayF, arrayS, idxI, idxF, idxS, names);
-        if(tmp.idx !== TexmapPlacements.length) {
+        if (tmp.idx !== TexmapPlacements.length) {
             console.error('Indexing error on packed texmap. Expected ' + TexmapPlacements.length + ', found ' + tmp.idx);
         }
         TexmapPlacements.push(tmp);
@@ -927,99 +927,99 @@ LDRLoader.prototype.unpack = function(obj) {
 
     // Unpack inline textures:
     let numberOfDataurls = arrayI[idxI++];
-    for(let i = 0; i < numberOfDataurls; i++) {
+    for (let i = 0; i < numberOfDataurls; i++) {
         let id = arrayS[idxS++];
         let mimetype = arrayS[idxS++];
         let content = arrayS[idxS++];
-        self.texmapDataurls.push({id:id, mimetype:mimetype, content:content});
-        
+        self.texmapDataurls.push({ id: id, mimetype: mimetype, content: content });
+
         self.texmaps[id] = true;
         self.texmapListeners[id] = [];
-	
+
         let dataurl = 'data:image/' + mimetype + ';base64,' + content;
-	LDRLoader.textureLoader.load(
-	    dataurl,
-	    function(texture) {
-		self.texmaps[id] = texture;
-		self.texmapListeners[id].forEach(x => x(texture));
-		self.reportProgress(id);
-	    },
-	    self.onError
-	);
+        LDRLoader.textureLoader.load(
+            dataurl,
+            function (texture) {
+                self.texmaps[id] = texture;
+                self.texmapListeners[id].forEach(x => x(texture));
+                self.reportProgress(id);
+            },
+            self.onError
+        );
     }
 
     // Unpack all non-parts:
     names.forEach((name, i) => {
-	let numSteps = arrayI[idxI++];
-	if(numSteps === 0) {
-	    parts.push(name);
-	    return; // Packable part to be loaded normally.
-	}
-
-	let pt = new LDRPartType();
-	pt.ID = pt.name = name;
-	pt.cleanSteps = true;
-
-	// Unpack steps:
-	for(let j = 0; j < numSteps; j++) {
-	    let step = new LDRStep();
-	    [idxI, idxF, idxS] = step.unpackFrom(arrayI, arrayF, arrayS, idxI, idxF, idxS, names, TexmapPlacements);
-
-	    // Handle rotation:
-	    let r = arrayI[idxI++];
-	    if(r) {
-		step.rotation = new LDRStepRotation(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++], r === 1 ? 'ABS' : 'REL');
-	    }
-
-	    pt.steps.push(step);	    
-	}
-
-	// Unpack header lines:
-	let numHeaderLines = arrayI[idxI++];
-	for(let j = 0; j < numHeaderLines; j++) {
-	    pt.headerLines.push(new Line0(arrayS[idxS++]));
-	}
-
-	if(obj.hasOwnProperty('d'+i)) {
-            pt.modelDescription = obj['d'+i];
+        let numSteps = arrayI[idxI++];
+        if (numSteps === 0) {
+            parts.push(name);
+            return; // Packable part to be loaded normally.
         }
-	if(obj.hasOwnProperty('n'+i)) {
-	    let inlined = obj['n'+i];
-	    pt.inlined = (inlined === -1) ? 'UNOFFICIAL' : inlined;
-	}
-	if(obj.hasOwnProperty('e'+i)) {
+
+        let pt = new LDRPartType();
+        pt.ID = pt.name = name;
+        pt.cleanSteps = true;
+
+        // Unpack steps:
+        for (let j = 0; j < numSteps; j++) {
+            let step = new LDRStep();
+            [idxI, idxF, idxS] = step.unpackFrom(arrayI, arrayF, arrayS, idxI, idxF, idxS, names, TexmapPlacements);
+
+            // Handle rotation:
+            let r = arrayI[idxI++];
+            if (r) {
+                step.rotation = new LDRStepRotation(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++], r === 1 ? 'ABS' : 'REL');
+            }
+
+            pt.steps.push(step);
+        }
+
+        // Unpack header lines:
+        let numHeaderLines = arrayI[idxI++];
+        for (let j = 0; j < numHeaderLines; j++) {
+            pt.headerLines.push(new Line0(arrayS[idxS++]));
+        }
+
+        if (obj.hasOwnProperty('d' + i)) {
+            pt.modelDescription = obj['d' + i];
+        }
+        if (obj.hasOwnProperty('n' + i)) {
+            let inlined = obj['n' + i];
+            pt.inlined = (inlined === -1) ? 'UNOFFICIAL' : inlined;
+        }
+        if (obj.hasOwnProperty('e' + i)) {
             let encoded = obj['e' + i];
             pt.decodeHeader(encoded);
-	}
-	self.partTypes[name] = pt;
+        }
+        self.partTypes[name] = pt;
     });
 
     return parts;
 }
 
-LDRLoader.prototype.pack = function() {
+LDRLoader.prototype.pack = function () {
     let self = this;
 
     let mainModel = this.getMainModel();
 
     // First find all parts mentioned in those that will be packed:
-    let nameMap = {}; 
+    let nameMap = {};
     nameMap[mainModel.ID] = 0;
     let names = [mainModel.ID];
     function scanName(id) {
-	if(nameMap.hasOwnProperty(id)) {
-	    return; // Already handled.
-	}
-	nameMap[id] = names.length;
-	names.push(id);
-	let pt = self.getPartType(id);
-	if(pt && !pt.canBePacked()) { // Only (loaded) parts are packed:
-	    scanNamesForPT(pt);
-	}
+        if (nameMap.hasOwnProperty(id)) {
+            return; // Already handled.
+        }
+        nameMap[id] = names.length;
+        names.push(id);
+        let pt = self.getPartType(id);
+        if (pt && !pt.canBePacked()) { // Only (loaded) parts are packed:
+            scanNamesForPT(pt);
+        }
     }
     function scanNamesForSM(sm) {
         scanName(sm.ID);
-        if(sm.REPLACEMENT_PLI && sm.REPLACEMENT_PLI !== true) {
+        if (sm.REPLACEMENT_PLI && sm.REPLACEMENT_PLI !== true) {
             scanName(sm.REPLACEMENT_PLI);
         }
     }
@@ -1029,61 +1029,61 @@ LDRLoader.prototype.pack = function() {
     scanNamesForPT(mainModel);
     TexmapPlacements.forEach(tmp => scanNamesForStep(tmp.fallback));
 
-    let ret = {names:names.join('¤')};
+    let ret = { names: names.join('¤') };
     let arrayF = [], arrayI = [], arrayS = [];
 
     // Pack texmaps:
     arrayI.push(TexmapPlacements.length);
     TexmapPlacements.forEach(tmp => tmp.packInto(arrayI, arrayF, arrayS, nameMap));
-    
+
     // Pack dataurls:
     arrayI.push(this.texmapDataurls.length);
     this.texmapDataurls.forEach(x => arrayS.push(x.id, x.mimetype, x.content));
 
     // Pack everything which could not be packed as parts:
     names.forEach((id, idx) => {
-	let pt = self.getPartType(id);
-	if(!pt || pt.canBePacked() || pt.inlined === 'GENERATED' || pt.inlined === 'IDB') {
-	    arrayI.push(0); // 0 steps to indicate that it should be skipped.
-	    return;
-	}
+        let pt = self.getPartType(id);
+        if (!pt || pt.canBePacked() || pt.inlined === 'GENERATED' || pt.inlined === 'IDB') {
+            arrayI.push(0); // 0 steps to indicate that it should be skipped.
+            return;
+        }
 
-	// Pack steps:
-	arrayI.push(pt.steps.length);
-	pt.steps.forEach(step => {
+        // Pack steps:
+        arrayI.push(pt.steps.length);
+        pt.steps.forEach(step => {
             step.packInto(arrayI, arrayF, arrayS, nameMap, true); // true for saving comment lines
 
-	    // Also handle rotation:
-	    if(step.rotation) {
-		let r = step.rotation;;
-		arrayI.push(r.type === 'ABS' ? 1 : 2);
-		arrayF.push(r.x, r.y, r.z);
-	    }
-	    else {
-		arrayI.push(0);
-	    }
-	});
-	
-	// Pack header lines:
-	arrayI.push(pt.headerLines.length);
-	arrayS.push(...pt.headerLines.map(line => line.txt));
+            // Also handle rotation:
+            if (step.rotation) {
+                let r = step.rotation;;
+                arrayI.push(r.type === 'ABS' ? 1 : 2);
+                arrayF.push(r.x, r.y, r.z);
+            }
+            else {
+                arrayI.push(0);
+            }
+        });
 
-	if(pt.isPart) {
-            if(pt.modelDescription) {
+        // Pack header lines:
+        arrayI.push(pt.headerLines.length);
+        arrayS.push(...pt.headerLines.map(line => line.txt));
+
+        if (pt.isPart) {
+            if (pt.modelDescription) {
                 ret['d' + idx] = pt.modelDescription;
             }
-            if(pt.inlined) {
+            if (pt.inlined) {
                 ret['n' + idx] = (pt.inlined === 'UNOFFICIAL' ? -1 : pt.inlined);
             }
             ret['e' + idx] = pt.encodeHeader();
-	}
+        }
     });
 
-    if(arrayI.some(val => val > 32767)) {
-	ret['i'] = new Int32Array(arrayI);
+    if (arrayI.some(val => val > 32767)) {
+        ret['i'] = new Int32Array(arrayI);
     }
     else {
-	ret['i'] = new Int16Array(arrayI);
+        ret['i'] = new Int16Array(arrayI);
     }
     ret['f'] = new Float32Array(arrayF);
     ret['s'] = arrayS.join('¤');
@@ -1095,7 +1095,7 @@ LDRLoader.prototype.pack = function() {
   Part description: a part (ID) placed (position, rotation) with a
   given color (16/24 allowed) and invertCCW to allow for sub-parts in DAT-parts.
 */
-let LDRPartDescription = function(colorID, position, rotation, ID = '', cull = false, invertCCW = false, tmp = null) {
+let LDRPartDescription = function (colorID, position, rotation, ID = '', cull = false, invertCCW = false, tmp = null) {
     this.c = colorID; // LDraw ID. Negative values indicate edge colors - see top description.
     this.p = position; // Vector3
     this.r = rotation; // Matrix3
@@ -1106,25 +1106,25 @@ let LDRPartDescription = function(colorID, position, rotation, ID = '', cull = f
     this.ghost;
     this.original; // If this PD is a colored clone of an original PD.
     this.commentLines = [];
-    if(tmp) {
+    if (tmp) {
         tmp.use();
     }
 }
 
-LDRPartDescription.prototype.cloneColored = function(colorID) {
-    if(this.original) {
-	console.dir(this);
-	throw "Cloning non-original PD to color " + colorID;
+LDRPartDescription.prototype.cloneColored = function (colorID) {
+    if (this.original) {
+        console.dir(this);
+        throw "Cloning non-original PD to color " + colorID;
     }
     let c = this.c;
-    if(this.c === 16) {
-	c = colorID;
+    if (this.c === 16) {
+        c = colorID;
     }
-    else if(this.c === 24) {
-	c = -colorID-1;
+    else if (this.c === 24) {
+        c = -colorID - 1;
     }
     let ret = new LDRPartDescription(c, this.p, this.r, this.ID,
-					   this.cull, this.invertCCW, this.tmp);
+        this.cull, this.invertCCW, this.tmp);
     ret.REPLACEMENT_PLI = this.REPLACEMENT_PLI;
     ret.commentLines.push(...this.commentLines);
     ret.original = this;
@@ -1132,28 +1132,28 @@ LDRPartDescription.prototype.cloneColored = function(colorID) {
     return ret;
 }
 
-LDRPartDescription.prototype.placedColor = function(pdColorID) {
+LDRPartDescription.prototype.placedColor = function (pdColorID) {
     let c = this.c;
-    if(c === 16) {
+    if (c === 16) {
         c = pdColorID;
     }
-    else if(c === 24) {
+    else if (c === 24) {
         c = (pdColorID === 16) ? 24 : pdColorID; // Ensure color 24 is propagated correctly when placed for main color (16).
     }
     return c;
 }
 
-LDRPartDescription.prototype.toLDR = function(loader) {
-    let pt = loader.getPartType(this.ID);    
+LDRPartDescription.prototype.toLDR = function (loader) {
+    let pt = loader.getPartType(this.ID);
     let ret = '1 ' + this.c + ' ' + this.p.toLDR() + ' ' + this.r.toLDR() + ' ' + (pt ? pt.ID : this.ID) + '\r\n';
     this.commentLines.forEach(x => ret += x.toLDR());
     return ret;
 }
 
 // Compute c, p, r os placed part:
-LDRPartDescription.prototype.placeAt = function(pd) {
+LDRPartDescription.prototype.placeAt = function (pd) {
     let c = this.placedColor(pd.c);
-    
+
     let p = new THREE.Vector3();
     p.copy(this.p);
     p.applyMatrix3(pd.r);
@@ -1169,45 +1169,45 @@ LDRPartDescription.prototype.placeAt = function(pd) {
     return ret;
 }
 
-let LDRStepRotation = function(x, y, z, type) {
+let LDRStepRotation = function (x, y, z, type) {
     this.x = parseFloat(x);
     this.y = parseFloat(y);
     this.z = parseFloat(z);
     this.type = type.toUpperCase();
 }
 
-LDRStepRotation.equals = function(a, b) {
+LDRStepRotation.equals = function (a, b) {
     let aNull = !a;
     let bNull = !b;
-    if(aNull && bNull) {
-	return true;
+    if (aNull && bNull) {
+        return true;
     }
-    if(aNull !== bNull) {
-	if(!aNull) {
-	    return a.isDefault();
-	}
-	if(!bNull) {
-	    return b.isDefault();
-	}
-	return false;
+    if (aNull !== bNull) {
+        if (!aNull) {
+            return a.isDefault();
+        }
+        if (!bNull) {
+            return b.isDefault();
+        }
+        return false;
     }
     return (a.x === b.x) && (a.y === b.y) && (a.z === b.z) && (a.type === b.type);
 }
 
-LDRStepRotation.prototype.isDefault = function() {
+LDRStepRotation.prototype.isDefault = function () {
     return this.type === 'REL' && this.x === 0 && this.y === 0 && this.z === 0;
 }
 
-LDRStepRotation.prototype.clone = function() {
+LDRStepRotation.prototype.clone = function () {
     return new LDRStepRotation(this.x, this.y, this.z, this.type);
 }
 
-LDRStepRotation.prototype.toLDR= function() {
+LDRStepRotation.prototype.toLDR = function () {
     return '0 ROTSTEP ' + this.x + ' ' + this.y + ' ' + this.z + ' ' + this.type + '\r\n';
 }
 
 // Get the rotation matrix by looking at the default camera position:
-LDRStepRotation.getAbsRotationMatrix = function() {
+LDRStepRotation.getAbsRotationMatrix = function () {
     let looker = new THREE.Object3D();
     looker.position.set(-10000, -7000, -10000);
     looker.lookAt(new THREE.Vector3());
@@ -1221,7 +1221,7 @@ LDRStepRotation.ABS = LDRStepRotation.getAbsRotationMatrix();
 /* 
    Specification: https://www.lm-software.com/mlcad/Specification_V2.0.pdf (page 7 and 8)
 */
-LDRStepRotation.prototype.getRotationMatrix = function(defaultMatrix) {
+LDRStepRotation.prototype.getRotationMatrix = function (defaultMatrix) {
     let wx = this.x / 180.0 * Math.PI;
     let wy = -this.y / 180.0 * Math.PI;
     let wz = -this.z / 180.0 * Math.PI;
@@ -1245,25 +1245,25 @@ LDRStepRotation.prototype.getRotationMatrix = function(defaultMatrix) {
 
     let rotationMatrix = new THREE.Matrix4();
     rotationMatrix.set(a, b, c, 0,
-		       d, e, f, 0,
-		       g, h, i, 0,
-		       0, 0, 0, 1);
+        d, e, f, 0,
+        g, h, i, 0,
+        0, 0, 0, 1);
     let ret = new THREE.Matrix4();
-    if(this.type === "REL") {
-	ret.multiplyMatrices(defaultMatrix, rotationMatrix);
+    if (this.type === "REL") {
+        ret.multiplyMatrices(defaultMatrix, rotationMatrix);
     }
-    else if(this.type === "ADD") {
+    else if (this.type === "ADD") {
         throw "Unsupported rotation type: ADD!"
-	//ret.copy(currentMatrix).multiply(rotationMatrix);
+        //ret.copy(currentMatrix).multiply(rotationMatrix);
     }
     else { // this.type === ABS
-	ret.multiplyMatrices(LDRStepRotation.ABS, rotationMatrix);
+        ret.multiplyMatrices(LDRStepRotation.ABS, rotationMatrix);
     }
     return ret;
 }
 
 let LDRStepIdx = 0;
-let LDRStep = function() {
+let LDRStep = function () {
     this.idx = LDRStepIdx++;
     this.subModels = []; // LDRPartDescription
     this.lines = []; // Line2
@@ -1275,21 +1275,21 @@ let LDRStep = function() {
     this.original; // LDRStep
 }
 
-LDRStep.prototype.hasPrimitives = function() {
+LDRStep.prototype.hasPrimitives = function () {
     return this.lines.length > 0 || this.conditionalLines.length > 0 || this.triangles.length > 0 || this.quads.length > 0;
 }
 
-LDRStep.prototype.pack = function(obj, saveCommentLines) {
+LDRStep.prototype.pack = function (obj, saveCommentLines) {
     let arrayI = [], arrayF = [], arrayS = [];
-    
+
     // SubModels:
     let subModelMap = {};
     let subModelList = [];
     function mapSubModel(sm) {
         let id = sm.ID;
-        if(!subModelMap.hasOwnProperty(id)) {
+        if (!subModelMap.hasOwnProperty(id)) {
             subModelMap[id] = subModelList.length;
-	    let shortID = id.substring(0, id.length-4);
+            let shortID = id.substring(0, id.length - 4);
             subModelList.push(shortID);
         }
     }
@@ -1300,27 +1300,27 @@ LDRStep.prototype.pack = function(obj, saveCommentLines) {
     let numberOfTexmapPlacements = this.getTexmapPlacements(texmapPlacements);
     arrayI.push(numberOfTexmapPlacements);
 
-    for(let idx in texmapPlacements) {
-        if(texmapPlacements.hasOwnProperty(idx)) {
+    for (let idx in texmapPlacements) {
+        if (texmapPlacements.hasOwnProperty(idx)) {
             texmapPlacements[idx].fallback.subModels.forEach(mapSubModel);
         }
     }
-    for(let idx in texmapPlacements) {
-        if(texmapPlacements.hasOwnProperty(idx)) {
+    for (let idx in texmapPlacements) {
+        if (texmapPlacements.hasOwnProperty(idx)) {
             texmapPlacements[idx].packInto(arrayI, arrayF, arrayS, subModelMap);
         }
     }
 
-    if(subModelList.length > 0) {
+    if (subModelList.length > 0) {
         obj.sp = subModelList.join('|'); // All sub models, including those for fallback geometries.
     }
 
     this.packInto(arrayI, arrayF, arrayS, subModelMap, saveCommentLines);
 
-    if(arrayS.length > 0) {
+    if (arrayS.length > 0) {
         obj.sx = arrayS.join('¤'); // Files for texmaps.
     }
-    if(arrayI.some(val => val > 32767)) {
+    if (arrayI.some(val => val > 32767)) {
         obj.ai = new Int32Array(arrayI);
     }
     else {
@@ -1329,31 +1329,31 @@ LDRStep.prototype.pack = function(obj, saveCommentLines) {
     obj.af = new Float32Array(arrayF);
 }
 
-LDRStep.prototype.packInto = function(arrayI, arrayF, arrayS, subModelMap, saveCommentLines) {
+LDRStep.prototype.packInto = function (arrayI, arrayF, arrayS, subModelMap, saveCommentLines) {
     arrayI.push(this.subModels.length);
     function handleSubModel(sm) {
-        if(!subModelMap.hasOwnProperty(sm.ID)) {
+        if (!subModelMap.hasOwnProperty(sm.ID)) {
             console.dir(subModelMap);
             throw "Unknown sub model " + sm.ID + ' not in map!';
         }
         arrayI.push(sm.c);
-        arrayI.push(sm.tmp ? sm.tmp.idx : -1);        
+        arrayI.push(sm.tmp ? sm.tmp.idx : -1);
         arrayI.push((subModelMap[sm.ID] * 4) +
-                    (sm.invertCCW ? 2 : 0) +
-                    (sm.cull ? 1 : 0)); // Encode these three properties into a single int.
-        if(saveCommentLines) {
+            (sm.invertCCW ? 2 : 0) +
+            (sm.cull ? 1 : 0)); // Encode these three properties into a single int.
+        if (saveCommentLines) {
             arrayI.push(sm.commentLines.length);
             sm.commentLines.forEach(x => arrayS.push(x.txt));
         }
-	else {
-	    arrayI.push(0);
-	}
+        else {
+            arrayI.push(0);
+        }
 
         arrayF.push(sm.p.x, sm.p.y, sm.p.z);
         let e = sm.r.elements;
-        for(let x = 0; x < 3; x++) {
-            for(let y = 0; y < 3; y++) {
-                arrayF.push(e[x+y*3]);
+        for (let x = 0; x < 3; x++) {
+            for (let y = 0; y < 3; y++) {
+                arrayF.push(e[x + y * 3]);
             }
         }
     }
@@ -1370,7 +1370,7 @@ LDRStep.prototype.packInto = function(arrayI, arrayF, arrayS, subModelMap, saveC
     handle(this.conditionalLines);
 }
 
-LDRStep.prototype.unpack = function(obj) {
+LDRStep.prototype.unpack = function (obj) {
     let arrayI = obj.ai;
     let arrayF = obj.af;
     let arrayS = obj.sx ? obj.sx.split('¤') : []; // texmap files.
@@ -1381,7 +1381,7 @@ LDRStep.prototype.unpack = function(obj) {
 
     let numberOfTexmapPlacements = arrayI[idxI++];
     let texmapPlacementMap = {};
-    for(let i = 0; i < numberOfTexmapPlacements; i++) {
+    for (let i = 0; i < numberOfTexmapPlacements; i++) {
         let texmapPlacement = new TexmapPlacement();
         [idxI, idxF, idxS] = texmapPlacement.unpackFrom(arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList);
         texmapPlacementMap[texmapPlacement.idx] = texmapPlacement;
@@ -1393,38 +1393,38 @@ LDRStep.prototype.unpack = function(obj) {
     this.unpackFrom(arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList, texmapPlacementMap);
 }
 
-LDRStep.prototype.unpackFrom = function(arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList, texmapPlacementMap) {
+LDRStep.prototype.unpackFrom = function (arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList, texmapPlacementMap) {
     let self = this;
 
     function ensureColor(c) {
-	if(!Colors.hasOwnProperty(c)) { // Direct color:
-	    let hex = c.toString(16);
-	    Colors[c] = {name:'Direct color 0x2'+hex, value:c, edge:c, direct:hex};
-	}
+        if (!Colors.hasOwnProperty(c)) { // Direct color:
+            let hex = c.toString(16);
+            Colors[c] = { name: 'Direct color 0x2' + hex, value: c, edge: c, direct: hex };
+        }
     }
 
     // Sub Models:
     let numSubModels = arrayI[idxI++];
-    for(let i = 0; i < numSubModels; i++) {
+    for (let i = 0; i < numSubModels; i++) {
         let c = arrayI[idxI++];
-	ensureColor(c);
+        ensureColor(c);
         let texmapIdx = arrayI[idxI++];
         var texmapPlacement = texmapIdx >= 0 ? texmapPlacementMap[texmapIdx] : null;
         let packed = arrayI[idxI++];
         let cull = (packed % 2 === 1);
-	packed -= cull ? 1 : 0;
-        let invertCCW = (Math.floor(packed/2) % 2) === 1;
-	packed -= invertCCW ? 2 : 0;
-        let ID = subModelList[packed/4];
+        packed -= cull ? 1 : 0;
+        let invertCCW = (Math.floor(packed / 2) % 2) === 1;
+        packed -= invertCCW ? 2 : 0;
+        let ID = subModelList[packed / 4];
         let commentLines = arrayI[idxI++];
 
         let position = new THREE.Vector3(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++]);
         let rotation = new THREE.Matrix3();
-        rotation.set(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++], 
-                     arrayF[idxF++], arrayF[idxF++], arrayF[idxF++],
-                     arrayF[idxF++], arrayF[idxF++], arrayF[idxF++]);
+        rotation.set(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++],
+            arrayF[idxF++], arrayF[idxF++], arrayF[idxF++],
+            arrayF[idxF++], arrayF[idxF++], arrayF[idxF++]);
         let subModel = new LDRPartDescription(c, position, rotation, ID, cull, invertCCW, texmapPlacement);
-        for(let j = 0; j < commentLines; j++) {
+        for (let j = 0; j < commentLines; j++) {
             subModel.commentLines.push(new Line0(arrayS[idxS++]));
         }
         this.addSubModel(subModel);
@@ -1434,10 +1434,10 @@ LDRStep.prototype.unpackFrom = function(arrayI, arrayF, arrayS, idxI, idxF, idxS
     function handle(makeLine) {
         let ret = [];
         let numPrimitives = arrayI[idxI++];
-        for(let i = 0; i < numPrimitives; i++) {
+        for (let i = 0; i < numPrimitives; i++) {
             let p = makeLine();
             [idxI, idxF] = p.unpackFrom(arrayI, arrayF, idxI, idxF, texmapPlacementMap);
-	    ensureColor(p.c);
+            ensureColor(p.c);
             ret.push(p);
         }
         return ret;
@@ -1451,14 +1451,14 @@ LDRStep.prototype.unpackFrom = function(arrayI, arrayF, arrayS, idxI, idxF, idxS
 }
 
 // Count the number of unique texmap placements in the step. Placements are added to the 'seen' map.
-LDRStep.prototype.getTexmapPlacements = function(seen) {
+LDRStep.prototype.getTexmapPlacements = function (seen) {
     let ret = 0;
     function handle(p) {
-        if(!p.tmp) {
+        if (!p.tmp) {
             return;
         }
         let idx = p.tmp.idx;
-        if(!seen.hasOwnProperty(idx)) {
+        if (!seen.hasOwnProperty(idx)) {
             seen[idx] = p.tmp;
             ret++;
         }
@@ -1470,8 +1470,8 @@ LDRStep.prototype.getTexmapPlacements = function(seen) {
     return ret;
 }
 
-LDRStep.prototype.cloneColored = function(colorID) {
-    if(this.hasPrimitives()) {
+LDRStep.prototype.cloneColored = function (colorID) {
+    if (this.hasPrimitives()) {
         throw "Cannot clone step with primitives!";
     }
     let ret = new LDRStep();
@@ -1484,16 +1484,16 @@ LDRStep.prototype.cloneColored = function(colorID) {
     return ret;
 }
 
-LDRStep.prototype.toLDR = function(loader, prevStepRotation, isLastStep) {
+LDRStep.prototype.toLDR = function (loader, prevStepRotation, isLastStep) {
     let ret = '';
 
     // First handle texmaps as they have to be updated with proper prefixes:
     let tmpMap = {}; // idx -> lines.
     function check(line) {
         let tmp = line.tmp;
-        if(tmp) {
+        if (tmp) {
             let idx = tmp.idx;
-            if(!tmpMap.hasOwnProperty(idx)) {
+            if (!tmpMap.hasOwnProperty(idx)) {
                 tmpMap[idx] = [];
             }
             tmpMap[idx].push(line);
@@ -1503,8 +1503,8 @@ LDRStep.prototype.toLDR = function(loader, prevStepRotation, isLastStep) {
     this.triangles.forEach(check);
     this.quads.forEach(check);
 
-    for(let idx in tmpMap) {
-        if(tmpMap.hasOwnProperty(idx)) {
+    for (let idx in tmpMap) {
+        if (tmpMap.hasOwnProperty(idx)) {
             let lines = tmpMap[idx];
             ret += TexmapPlacements[idx].toLDR(lines, loader);
         }
@@ -1512,7 +1512,7 @@ LDRStep.prototype.toLDR = function(loader, prevStepRotation, isLastStep) {
 
     // Now handle normal lines:
     function output(p) {
-        if(!p.tmp) {
+        if (!p.tmp) {
             ret += p.toLDR(loader);
         }
     }
@@ -1523,17 +1523,17 @@ LDRStep.prototype.toLDR = function(loader, prevStepRotation, isLastStep) {
     this.conditionalLines.forEach(output);
 
     // End with STEP or ROTSTEP:
-    if(!this.rotation) {
-        if(prevStepRotation) {
+    if (!this.rotation) {
+        if (prevStepRotation) {
             ret += '0 ROTSTEP END\r\n';
         }
-        else if(!isLastStep) {
+        else if (!isLastStep) {
             ret += '0 STEP\r\n';
         }
     }
     else { // We have a rotation. Check against prev:
-        if(LDRStepRotation.equals(this.rotation, prevStepRotation)) {
-            ret += '0 STEP\r\n';            
+        if (LDRStepRotation.equals(this.rotation, prevStepRotation)) {
+            ret += '0 STEP\r\n';
         }
         else {
             ret += this.rotation.toLDR();
@@ -1542,61 +1542,61 @@ LDRStep.prototype.toLDR = function(loader, prevStepRotation, isLastStep) {
     return ret;
 }
 
-LDRStep.prototype.isEmpty = function() {
+LDRStep.prototype.isEmpty = function () {
     return this.subModels.length === 0 && !this.hasPrimitives();
 }
 
-LDRStep.prototype.addSubModel = function(subModel) {
+LDRStep.prototype.addSubModel = function (subModel) {
     this.subModels.push(subModel);
 }
 
-LDRStep.prototype.addLine = function(c, p1, p2, texmapPlacement = null) {
+LDRStep.prototype.addLine = function (c, p1, p2, texmapPlacement = null) {
     this.lines.push(new Line2(c, p1, p2, texmapPlacement));
     texmapPlacement && texmapPlacement.use();
 }
 
-LDRStep.prototype.addTriangle = function(c, p1, p2, p3, cull = true, invert = false, texmapPlacement = null) {
+LDRStep.prototype.addTriangle = function (c, p1, p2, p3, cull = true, invert = false, texmapPlacement = null) {
     this.triangles.push(new Line3(c, p1, p2, p3, cull, invert, texmapPlacement));
     texmapPlacement && texmapPlacement.use();
 }
 // Shortcut function:
-LDRStep.prototype.at = function(triangles, color = 16) {
-    for(let i = 0; i < triangles.length; i+=9) {
-	this.addTriangle(color,
-			 new THREE.Vector3(triangles[i], triangles[i+1], triangles[i+2], true),
-			 new THREE.Vector3(triangles[i+3], triangles[i+4], triangles[i+5], true),
-			 new THREE.Vector3(triangles[i+6], triangles[i+7], triangles[i+8]), true);
+LDRStep.prototype.at = function (triangles, color = 16) {
+    for (let i = 0; i < triangles.length; i += 9) {
+        this.addTriangle(color,
+            new THREE.Vector3(triangles[i], triangles[i + 1], triangles[i + 2], true),
+            new THREE.Vector3(triangles[i + 3], triangles[i + 4], triangles[i + 5], true),
+            new THREE.Vector3(triangles[i + 6], triangles[i + 7], triangles[i + 8]), true);
     }
 }
 
-LDRStep.prototype.addQuad = function(c, p1, p2, p3, p4, cull = true, invert = false, texmapPlacement = null) {
+LDRStep.prototype.addQuad = function (c, p1, p2, p3, p4, cull = true, invert = false, texmapPlacement = null) {
     this.quads.push(new Line4(c, p1, p2, p3, p4, cull, invert, texmapPlacement));
     texmapPlacement && texmapPlacement.use();
 }
 // Shortcut function:
-LDRStep.prototype.aq = function(quads, color = 16) {
-    for(let i = 0; i < quads.length; i+=12) {
-	this.addQuad(color,
-		     new THREE.Vector3(quads[i], quads[i+1], quads[i+2]),
-		     new THREE.Vector3(quads[i+3], quads[i+4], quads[i+5]),
-		     new THREE.Vector3(quads[i+6], quads[i+7], quads[i+8]),
-		     new THREE.Vector3(quads[i+9], quads[i+10], quads[i+11]),
-		     true);
+LDRStep.prototype.aq = function (quads, color = 16) {
+    for (let i = 0; i < quads.length; i += 12) {
+        this.addQuad(color,
+            new THREE.Vector3(quads[i], quads[i + 1], quads[i + 2]),
+            new THREE.Vector3(quads[i + 3], quads[i + 4], quads[i + 5]),
+            new THREE.Vector3(quads[i + 6], quads[i + 7], quads[i + 8]),
+            new THREE.Vector3(quads[i + 9], quads[i + 10], quads[i + 11]),
+            true);
     }
 }
 
-LDRStep.prototype.addConditionalLine = function(c, p1, p2, p3, p4, texmapPlacement = null) {
+LDRStep.prototype.addConditionalLine = function (c, p1, p2, p3, p4, texmapPlacement = null) {
     this.conditionalLines.push(new Line5(c, p1, p2, p3, p4, texmapPlacement));
-    texmapPlacement && texmapPlacement.use();    
+    texmapPlacement && texmapPlacement.use();
 }
 // Shortcut function:
-LDRStep.prototype.acl = function(lines) {
-    for(let i = 0; i < lines.length; i+=12) {
-	this.addConditionalLine(24,
-				new THREE.Vector3(lines[i], lines[i+1], lines[i+2]),
-				new THREE.Vector3(lines[i+3], lines[i+4], lines[i+5]),
-				new THREE.Vector3(lines[i+6], lines[i+7], lines[i+8]),
-				new THREE.Vector3(lines[i+9], lines[i+10], lines[i+11]));
+LDRStep.prototype.acl = function (lines) {
+    for (let i = 0; i < lines.length; i += 12) {
+        this.addConditionalLine(24,
+            new THREE.Vector3(lines[i], lines[i + 1], lines[i + 2]),
+            new THREE.Vector3(lines[i + 3], lines[i + 4], lines[i + 5]),
+            new THREE.Vector3(lines[i + 6], lines[i + 7], lines[i + 8]),
+            new THREE.Vector3(lines[i + 9], lines[i + 10], lines[i + 11]));
     }
 }
 
@@ -1604,8 +1604,8 @@ LDRStep.prototype.acl = function(lines) {
   Return true if the step contains a sub model which is not a part.
   This could be any sub assembly consisting of multiple parts.
  */
-LDRStep.prototype.containsNonPartSubModels = function(loader) {
-    if(this.subModels.length === 0) {
+LDRStep.prototype.containsNonPartSubModels = function (loader) {
+    if (this.subModels.length === 0) {
         return false;
     }
     // We only have to check first sub model, since steps with sub assemblies will be separate:
@@ -1613,30 +1613,30 @@ LDRStep.prototype.containsNonPartSubModels = function(loader) {
     return !(!firstSubModel || firstSubModel.isPart);
 }
 
-LDRStep.prototype.containsPartSubModels = function(loader) {
-    if(this.subModels.length === 0) {
+LDRStep.prototype.containsPartSubModels = function (loader) {
+    if (this.subModels.length === 0) {
         return false;
     }
     let firstSubModel = loader.getPartType(this.subModels[0].ID);
     return firstSubModel && firstSubModel.isPart;
 }
 
-LDRStep.prototype.countParts = function(loader) {
-    if(this.cnt >= 0) {
-	return this.cnt;
+LDRStep.prototype.countParts = function (loader) {
+    if (this.cnt >= 0) {
+        return this.cnt;
     }
     let cnt = 0;
 
-    this.subModels.forEach(function(subModel) {
-        if(subModel.REPLACEMENT_PLI === true) {
+    this.subModels.forEach(function (subModel) {
+        if (subModel.REPLACEMENT_PLI === true) {
             return;
         }
         let pt = loader.getPartType(subModel.ID);
-	if(!pt) {
-	    console.warn("Unknown part type: " + subModel.ID);
-	    return;
-	}
-        if(pt.isPart) {
+        if (!pt) {
+            console.warn("Unknown part type: " + subModel.ID);
+            return;
+        }
+        if (pt.isPart) {
             cnt++;
         }
         else {
@@ -1654,8 +1654,8 @@ LDRStep.prototype.countParts = function(loader) {
   this.subModels = [];
   this.rotation = null;
  */
-LDRStep.prototype.cleanUp = function(loader, newSteps) {
-    if(this.isEmpty() || this.hasPrimitives()) {
+LDRStep.prototype.cleanUp = function (loader, newSteps) {
+    if (this.isEmpty() || this.hasPrimitives()) {
         newSteps.push(this);
         return; // Primitive-containing or empty step - just keep existing.
     }
@@ -1667,13 +1667,13 @@ LDRStep.prototype.cleanUp = function(loader, newSteps) {
 
     function handleSubModel(subModelDesc) {
         let subModel = loader.getPartType(subModelDesc.ID);
-        if(!subModel || subModel.isPart) {
+        if (!subModel || subModel.isPart) {
             parts.push(subModelDesc);
         }
         else { // Not a part:
-	    subModel.cleanUp(loader);
+            subModel.cleanUp(loader);
             let key = subModelDesc.c + '_' + subModel.ID;
-            if(subModelsByTypeAndColor.hasOwnProperty(key)) {
+            if (subModelsByTypeAndColor.hasOwnProperty(key)) {
                 subModelsByTypeAndColor[key].push(subModelDesc);
             }
             else {
@@ -1691,164 +1691,164 @@ LDRStep.prototype.cleanUp = function(loader, newSteps) {
     }
 
     // Split into separate steps if necessary:
-    for(let key in subModelsByTypeAndColor) {
-        if(subModelsByTypeAndColor.hasOwnProperty(key)) {
+    for (let key in subModelsByTypeAndColor) {
+        if (subModelsByTypeAndColor.hasOwnProperty(key)) {
             push(subModelsByTypeAndColor[key]);
         }
     }
 
     // Finally add step for just the parts:
-    if(parts.length > 0) {
+    if (parts.length > 0) {
         push(parts);
     }
 }
 
-LDRStep.prototype.removePrimitivesAndSubParts = function(loader) {
-    if(!loader.cleanUpPrimitivesAndSubParts || !this.subModels) {
-	return;
+LDRStep.prototype.removePrimitivesAndSubParts = function (loader) {
+    if (!loader.cleanUpPrimitivesAndSubParts || !this.subModels) {
+        return;
     }
     let ID = this.idx;
     function handleSM(sm) {
-	let pt = loader.getPartType(sm.ID);
-	pt.removePrimitivesAndSubParts(loader, ID);
+        let pt = loader.getPartType(sm.ID);
+        pt.removePrimitivesAndSubParts(loader, ID);
     }
     this.subModels.forEach(handleSM);
 }
 
-LDRStep.prototype.generateThreePart = function(loader, colorID, position, rotation, cull, invertCCW, mc, taskList) {
+LDRStep.prototype.generateThreePart = function (loader, colorID, position, rotation, cull, invertCCW, mc, taskList) {
     //console.log("STEP: Creating three part.", this.subModels.length, "sub models in color", colorID, ", cull:", cull, ", invertion:", invertCCW);
     let ownInversion = (rotation.determinant() < 0) !== invertCCW; // Adjust for inversed matrix!
-    
+
     function transformColor(c) {
-	if(c === 16) {
-	    return colorID; // Main color
+        if (c === 16) {
+            return colorID; // Main color
         }
-	else if(c === 24) {
-	    return colorID < 0 ? colorID : -colorID-1; // Edge color
+        else if (c === 24) {
+            return colorID < 0 ? colorID : -colorID - 1; // Edge color
         }
-	return c;
+        return c;
     }
 
     // Handle sub models:
-    for(let i = 0; i < this.subModels.length; i++) {
+    for (let i = 0; i < this.subModels.length; i++) {
         let sm = this.subModels[i];
-	let smInversion = invertCCW !== sm.invertCCW;
-	let smCull = sm.cull && cull; // Cull only if both sub model, this step and the inherited cull info is true!
+        let smInversion = invertCCW !== sm.invertCCW;
+        let smCull = sm.cull && cull; // Cull only if both sub model, this step and the inherited cull info is true!
 
-	let c = transformColor(sm.c);
-	
-	let pt = loader.getPartType(sm.ID);
-	if(!pt) {
-	    loader.onError({message:"Unloaded sub model.", subModel:sm.ID});
-	    return;
-	}
-	if(pt.replacement) {
-	    let replacementSubModel = loader.getPartType(pt.replacement);
-	    if(replacementSubModel) {
-	        pt = replacementSubModel;
-	    }
-            else {
-                loader.onError({message:"Unloaded replaced sub model: " + pt.replacement + " replacing " + sm.ID, subModel:pt.ID});
+        let c = transformColor(sm.c);
+
+        let pt = loader.getPartType(sm.ID);
+        if (!pt) {
+            loader.onError({ message: "Unloaded sub model.", subModel: sm.ID });
+            return;
+        }
+        if (pt.replacement) {
+            let replacementSubModel = loader.getPartType(pt.replacement);
+            if (replacementSubModel) {
+                pt = replacementSubModel;
             }
-	}
+            else {
+                loader.onError({ message: "Unloaded replaced sub model: " + pt.replacement + " replacing " + sm.ID, subModel: pt.ID });
+            }
+        }
 
         let p = new THREE.Vector3();
-	p.copy(sm.p);
-	p.applyMatrix3(rotation);
-	p.add(position);
+        p.copy(sm.p);
+        p.applyMatrix3(rotation);
+        p.add(position);
 
         let r = new THREE.Matrix3();
-	r.multiplyMatrices(rotation, sm.r);
+        r.multiplyMatrices(rotation, sm.r);
 
-	pt.generateThreePart(loader, c, p, r, smCull, smInversion, mc, sm, taskList);
+        pt.generateThreePart(loader, c, p, r, smCull, smInversion, mc, sm, taskList);
     }
 }
 
 // Helper functions for Generator:
-LDRStep.prototype.al = function(x) {
-    for(let i = 0; i < x.length; i+=6) {
-	this.addLine(24,
-		     Generator.V(x[i], x[i+1], x[i+2]),
-		     Generator.V(x[i+3], x[i+4], x[i+5]));
+LDRStep.prototype.al = function (x) {
+    for (let i = 0; i < x.length; i += 6) {
+        this.addLine(24,
+            Generator.V(x[i], x[i + 1], x[i + 2]),
+            Generator.V(x[i + 3], x[i + 4], x[i + 5]));
     }
 }
-LDRStep.prototype.at = function(t) {
-    for(let i = 0; i < t.length; i+=9) {
-	this.addTriangle(16,
-		         Generator.V(t[i], t[i+1], t[i+2]),
-		         Generator.V(t[i+3], t[i+4], t[i+5]),
-		         Generator.V(t[i+6], t[i+7], t[i+8]));
+LDRStep.prototype.at = function (t) {
+    for (let i = 0; i < t.length; i += 9) {
+        this.addTriangle(16,
+            Generator.V(t[i], t[i + 1], t[i + 2]),
+            Generator.V(t[i + 3], t[i + 4], t[i + 5]),
+            Generator.V(t[i + 6], t[i + 7], t[i + 8]));
     }
 }
-LDRStep.prototype.aq = function(q) {
-    for(let i = 0; i < q.length; i+=12) {
-	this.addQuad(16,
-		     Generator.V(q[i], q[i+1], q[i+2]),
-		     Generator.V(q[i+3], q[i+4], q[i+5]),
-		     Generator.V(q[i+6], q[i+7], q[i+8]),
-		     Generator.V(q[i+9], q[i+10], q[i+11]));
+LDRStep.prototype.aq = function (q) {
+    for (let i = 0; i < q.length; i += 12) {
+        this.addQuad(16,
+            Generator.V(q[i], q[i + 1], q[i + 2]),
+            Generator.V(q[i + 3], q[i + 4], q[i + 5]),
+            Generator.V(q[i + 6], q[i + 7], q[i + 8]),
+            Generator.V(q[i + 9], q[i + 10], q[i + 11]));
     }
 }
-LDRStep.prototype.asm = function(p = null, r = null, id = '', c = 16, cull = true, ccw = false) {
-    if(p === null) {
+LDRStep.prototype.asm = function (p = null, r = null, id = '', c = 16, cull = true, ccw = false) {
+    if (p === null) {
         p = Generator.V0;
     }
-    if(r === null) {
+    if (r === null) {
         r = Generator.R(1, 1);
     }
-    this.addSubModel(new LDRPartDescription(c, p, r, id+'.dat', cull, ccw));
+    this.addSubModel(new LDRPartDescription(c, p, r, id + '.dat', cull, ccw));
 }
 
-let Line0 = function(txt) {
-    this.txt = txt;    
+let Line0 = function (txt) {
+    this.txt = txt;
 }
 
-Line0.prototype.toLDR = function() {
+Line0.prototype.toLDR = function () {
     return '0 ' + this.txt + '\r\n';
 }
 
-let convertFloat = function(x) {
+let convertFloat = function (x) {
     x = x.toFixed(6); // Allow at most 6 decimals.
-    for(let i = 0; i <= 6; i++) {
+    for (let i = 0; i <= 6; i++) {
         let tmp = parseFloat(x).toFixed(i);
-        if(parseFloat(tmp) === parseFloat(x)) {
+        if (parseFloat(tmp) === parseFloat(x)) {
             return tmp; // Don't output too many '0's.
         }
     }
     return x;
 }
 
-THREE.Vector3.prototype.toLDR = function() {
+THREE.Vector3.prototype.toLDR = function () {
     return convertFloat(this.x) + ' ' + convertFloat(this.y) + ' ' + convertFloat(this.z);
 }
 
-THREE.Matrix3.prototype.toLDR = function() {
+THREE.Matrix3.prototype.toLDR = function () {
     let e = this.elements;
     let rowMajor = [e[0], e[3], e[6],
-                    e[1], e[4], e[7],
-                    e[2], e[5], e[8]]
+    e[1], e[4], e[7],
+    e[2], e[5], e[8]]
     return rowMajor.map(convertFloat).join(' ');
 }
 
-let Line2 = function(c, p1, p2, tmp = null) {
+let Line2 = function (c, p1, p2, tmp = null) {
     this.c = c;
     this.p1 = p1;
     this.p2 = p2;
     this.tmp = tmp;
 }
 
-Line2.prototype.pack = function(arrayI, arrayF) {
+Line2.prototype.pack = function (arrayI, arrayF) {
     arrayI.push(this.c);
     arrayI.push(this.tmp ? this.tmp.idx : -1);
-    arrayF.push(this.p1.x, this.p1.y, this.p1.z, 
-                this.p2.x, this.p2.y, this.p2.z);
+    arrayF.push(this.p1.x, this.p1.y, this.p1.z,
+        this.p2.x, this.p2.y, this.p2.z);
 }
 
-Line2.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
+Line2.prototype.unpackFrom = function (arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
     this.c = arrayI[idxI++];
 
     let texmapIdx = arrayI[idxI++];
-    if(texmapIdx >= 0) {
+    if (texmapIdx >= 0) {
         this.tmp = texmapPlacementMap[texmapIdx];
     }
 
@@ -1858,13 +1858,13 @@ Line2.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     return [idxI, idxF];
 }
 
-Line2.prototype.toLDR = function() {
+Line2.prototype.toLDR = function () {
     return '2 ' + this.c + ' ' + this.p1.toLDR() + ' ' + this.p2.toLDR() + '\r\n';
 }
 
-let Line3 = function(c, p1, p2, p3, cull, invert, tmp = null) {
+let Line3 = function (c, p1, p2, p3, cull, invert, tmp = null) {
     this.c = c;
-    if(invert) {
+    if (invert) {
         this.p1 = p3;
         this.p2 = p2;
         this.p3 = p1;
@@ -1878,19 +1878,19 @@ let Line3 = function(c, p1, p2, p3, cull, invert, tmp = null) {
     this.tmp = tmp;
 }
 
-Line3.prototype.pack = function(arrayI, arrayF) {
-    arrayI.push(this.cull ? this.c : -1-this.c);
+Line3.prototype.pack = function (arrayI, arrayF) {
+    arrayI.push(this.cull ? this.c : -1 - this.c);
     arrayI.push(this.tmp ? this.tmp.idx : -1);
-    arrayF.push(this.p1.x, this.p1.y, this.p1.z, 
-                this.p2.x, this.p2.y, this.p2.z,
-                this.p3.x, this.p3.y, this.p3.z);    
+    arrayF.push(this.p1.x, this.p1.y, this.p1.z,
+        this.p2.x, this.p2.y, this.p2.z,
+        this.p3.x, this.p3.y, this.p3.z);
 }
 
-Line3.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
+Line3.prototype.unpackFrom = function (arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
     let packed = arrayI[idxI++];
-    if(packed < 0) {
+    if (packed < 0) {
         this.cull = false;
-        this.c = -1-packed;
+        this.c = -1 - packed;
     }
     else {
         this.cull = true;
@@ -1898,7 +1898,7 @@ Line3.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     }
 
     let texmapIdx = arrayI[idxI++];
-    if(texmapIdx >= 0) {
+    if (texmapIdx >= 0) {
         this.tmp = texmapPlacementMap[texmapIdx];
     }
 
@@ -1909,13 +1909,13 @@ Line3.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     return [idxI, idxF];
 }
 
-Line3.prototype.toLDR = function() {
+Line3.prototype.toLDR = function () {
     return '3 ' + this.c + ' ' + this.p1.toLDR() + ' ' + this.p2.toLDR() + ' ' + this.p3.toLDR() + '\r\n';
 }
 
-let Line4 = function(c, p1, p2, p3, p4, cull, invert, tmp = null) {
+let Line4 = function (c, p1, p2, p3, p4, cull, invert, tmp = null) {
     this.c = c;
-    if(invert) {
+    if (invert) {
         this.p1 = p4;
         this.p2 = p3;
         this.p3 = p2;
@@ -1931,20 +1931,20 @@ let Line4 = function(c, p1, p2, p3, p4, cull, invert, tmp = null) {
     this.tmp = tmp;
 }
 
-Line4.prototype.pack = function(arrayI, arrayF) {
-    arrayI.push(this.cull ? this.c : -1-this.c);
+Line4.prototype.pack = function (arrayI, arrayF) {
+    arrayI.push(this.cull ? this.c : -1 - this.c);
     arrayI.push(this.tmp ? this.tmp.idx : -1);
-    arrayF.push(this.p1.x, this.p1.y, this.p1.z, 
-                this.p2.x, this.p2.y, this.p2.z,
-                this.p3.x, this.p3.y, this.p3.z,
-                this.p4.x, this.p4.y, this.p4.z);    
+    arrayF.push(this.p1.x, this.p1.y, this.p1.z,
+        this.p2.x, this.p2.y, this.p2.z,
+        this.p3.x, this.p3.y, this.p3.z,
+        this.p4.x, this.p4.y, this.p4.z);
 }
 
-Line4.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
+Line4.prototype.unpackFrom = function (arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
     let packed = arrayI[idxI++];
-    if(packed < 0) {
+    if (packed < 0) {
         this.cull = false;
-        this.c = -1-packed;
+        this.c = -1 - packed;
     }
     else {
         this.cull = true;
@@ -1952,7 +1952,7 @@ Line4.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     }
 
     let texmapIdx = arrayI[idxI++];
-    if(texmapIdx >= 0) {
+    if (texmapIdx >= 0) {
         this.tmp = texmapPlacementMap[texmapIdx];
     }
 
@@ -1964,11 +1964,11 @@ Line4.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     return [idxI, idxF];
 }
 
-Line4.prototype.toLDR = function() {
+Line4.prototype.toLDR = function () {
     return '4 ' + this.c + ' ' + this.p1.toLDR() + ' ' + this.p2.toLDR() + ' ' + this.p3.toLDR() + ' ' + this.p4.toLDR() + '\r\n';
 }
 
-let Line5 = function(c, p1, p2, p3, p4, tmp = null) {
+let Line5 = function (c, p1, p2, p3, p4, tmp = null) {
     this.c = c;
     this.p1 = p1;
     this.p2 = p2;
@@ -1977,20 +1977,20 @@ let Line5 = function(c, p1, p2, p3, p4, tmp = null) {
     this.tmp = tmp;
 }
 
-Line5.prototype.pack = function(arrayI, arrayF) {
+Line5.prototype.pack = function (arrayI, arrayF) {
     arrayI.push(this.c);
     arrayI.push(this.tmp ? this.tmp.idx : -1);
-    arrayF.push(this.p1.x, this.p1.y, this.p1.z, 
-                this.p2.x, this.p2.y, this.p2.z,
-                this.p3.x, this.p3.y, this.p3.z,
-                this.p4.x, this.p4.y, this.p4.z);    
+    arrayF.push(this.p1.x, this.p1.y, this.p1.z,
+        this.p2.x, this.p2.y, this.p2.z,
+        this.p3.x, this.p3.y, this.p3.z,
+        this.p4.x, this.p4.y, this.p4.z);
 }
 
-Line5.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
+Line5.prototype.unpackFrom = function (arrayI, arrayF, idxI, idxF, texmapPlacementMap) {
     this.c = arrayI[idxI++];
 
     let texmapIdx = arrayI[idxI++];
-    if(texmapIdx >= 0) {
+    if (texmapIdx >= 0) {
         this.tmp = texmapPlacementMap[texmapIdx];
     }
 
@@ -2002,11 +2002,11 @@ Line5.prototype.unpackFrom = function(arrayI, arrayF, idxI, idxF, texmapPlacemen
     return [idxI, idxF];
 }
 
-Line5.prototype.toLDR = function() {
+Line5.prototype.toLDR = function () {
     return '5 ' + this.c + ' ' + this.p1.toLDR() + ' ' + this.p2.toLDR() + ' ' + this.p3.toLDR() + ' ' + this.p4.toLDR() + '\r\n';
 }
 
-let LDRPartType = function() {
+let LDRPartType = function () {
     this.name; // The value for '0 FILE' and '0 Name:'.
     this.ID = null; // this.name, but lower case and with backslashes replaced with forward slashes.
     this.modelDescription;
@@ -2034,48 +2034,48 @@ let LDRPartType = function() {
   It goes through all parts referenced in the steps and marks them
   with back-references.
  */
-LDRPartType.prototype.setReferencedFrom = function(ldrLoader) {
+LDRPartType.prototype.setReferencedFrom = function (ldrLoader) {
     function handle(sm, ID) {
-	let pt = ldrLoader.getPartType(sm.ID);
-	if(pt.isPart && !pt.referencedFrom.hasOwnProperty(ID)) {
-	    pt.referencedFrom[ID] = true;
-	    pt.references++;
-	}
+        let pt = ldrLoader.getPartType(sm.ID);
+        if (pt.isPart && !pt.referencedFrom.hasOwnProperty(ID)) {
+            pt.referencedFrom[ID] = true;
+            pt.references++;
+        }
     }
     this.steps.forEach(step => step.subModels.forEach(sm => handle(sm, step.idx)));
 }
 
-LDRPartType.prototype.canBePacked = function() {
+LDRPartType.prototype.canBePacked = function () {
     return (!this.inlined || (this.inlined === 'OFFICIAL')) && // Only pack official parts (not 'GENERATED' (from LDRGenerator) or 'IDB' (unpacked from IndexedDB).
         this.isPart && // Should be a part.
         ['Redistributable under CCAL BY 4.0 : see CAreadme.txt', 'Licensed under CC BY 4.0 : see CAreadme.txt'].includes(this.license) &&
-	this.ldraw_org && // And an LDRAW_ORG statement.
+        this.ldraw_org && // And an LDRAW_ORG statement.
         !this.ldraw_org.startsWith('Unofficial_'); // Double-check that it is official.
 }
 
-LDRPartType.prototype.encodeHeader = function() {
+LDRPartType.prototype.encodeHeader = function () {
     return (this.ldCadGenerated ? 4 : 0) + // bit for ldCadGenerated
-           (this.CCW ? 2 : 0) + 
-           (this.certifiedBFC ? 1 : 0);
+        (this.CCW ? 2 : 0) +
+        (this.certifiedBFC ? 1 : 0);
 }
 
-LDRPartType.prototype.encodePreview = function() {
+LDRPartType.prototype.encodePreview = function () {
     let p = this.preview;
     let ret = [p.c, p.p.x, p.p.y, p.p.z];
     let e = p.r.elements;
-    for(let x = 0; x < 3; x++) {
-        for(let y = 0; y < 3; y++) {
-            ret.push(e[x+y*3]);
+    for (let x = 0; x < 3; x++) {
+        for (let y = 0; y < 3; y++) {
+            ret.push(e[x + y * 3]);
         }
     }
     return ret.join(' ');
 }
 
-LDRPartType.prototype.pack = function(loader) {
+LDRPartType.prototype.pack = function (loader) {
     let ret = {};
     let id = this.ID;
-    if(id.endsWith('.dat')) {
-        id = id.substring(0, id.length-4);
+    if (id.endsWith('.dat')) {
+        id = id.substring(0, id.length - 4);
     }
     ret.ID = id;
 
@@ -2085,23 +2085,23 @@ LDRPartType.prototype.pack = function(loader) {
     ret.md = this.modelDescription;
     ret.e = this.encodeHeader();
     ret.d = this.ldraw_org;
-    if(!!this.preview) {
-	ret.p = this.encodePreview();
+    if (!!this.preview) {
+        ret.p = this.encodePreview();
     }
 
     return ret;
 }
 
-LDRPartType.prototype.decodeHeader = function(encoded) {
-    this.ldCadGenerated = Math.floor(encoded/4) % 2 === 1;
-    if(this.ldCadGenerated) {
+LDRPartType.prototype.decodeHeader = function (encoded) {
+    this.ldCadGenerated = Math.floor(encoded / 4) % 2 === 1;
+    if (this.ldCadGenerated) {
         this.computeIsPart = () => true;
     }
     this.certifiedBFC = encoded % 2 === 1;
-    this.CCW = Math.floor(encoded/2) % 2 === 1;
+    this.CCW = Math.floor(encoded / 2) % 2 === 1;
 }
 
-LDRPartType.prototype.unpack = function(obj) {
+LDRPartType.prototype.unpack = function (obj) {
     this.ID = this.name = obj.ID + '.dat';
     this.modelDescription = obj.md;
     let step = new LDRStep();
@@ -2111,44 +2111,44 @@ LDRPartType.prototype.unpack = function(obj) {
     this.inlined = 'IDB';
     this.isPart = true;
     this.ldraw_org = obj.d;
-    if(obj.p) {
-	let parts = obj.p.split(' ');
-	let colorID = parseInt(parts[0]);
-	parts = parts.slice(1).map((x) => parseFloat(x));
-	let position = new THREE.Vector3(parts[0], parts[1], parts[2]);
-	let rotation = new THREE.Matrix3();
-	rotation.set(parts[3],  parts[4],  parts[5],
-		     parts[6],  parts[7],  parts[8],
-		     parts[9], parts[10], parts[11]);
-	this.preview = new LDRPartDescription(colorID, position, rotation);
+    if (obj.p) {
+        let parts = obj.p.split(' ');
+        let colorID = parseInt(parts[0]);
+        parts = parts.slice(1).map((x) => parseFloat(x));
+        let position = new THREE.Vector3(parts[0], parts[1], parts[2]);
+        let rotation = new THREE.Matrix3();
+        rotation.set(parts[3], parts[4], parts[5],
+            parts[6], parts[7], parts[8],
+            parts[9], parts[10], parts[11]);
+        this.preview = new LDRPartDescription(colorID, position, rotation);
     }
 }
 
-LDRLoader.prototype.purgePart = function(ID) {
+LDRLoader.prototype.purgePart = function (ID) {
     let self = this;
     let purged = {};
     let toPurge = [ID];
 
-    while(toPurge.length > 0) {
+    while (toPurge.length > 0) {
         let id = toPurge.pop();
-        if(purged.hasOwnProperty(id)) {
+        if (purged.hasOwnProperty(id)) {
             continue;
         }
         purged[id] = true;
-        
+
         delete this.partTypes[id];
-        if(this.mainModel === id) {
+        if (this.mainModel === id) {
             delete this.mainModel;
         }
 
         function handle(pt) {
             pt.purgePart(id);
-            
-            if(pt.steps.length === 0) {
-                if(pt.ID === self.mainModel) {
-                    self.onError({message:'The main model is empty after removal of empty parts!', subModel:pt.ID});
+
+            if (pt.steps.length === 0) {
+                if (pt.ID === self.mainModel) {
+                    self.onError({ message: 'The main model is empty after removal of empty parts!', subModel: pt.ID });
                 }
-                else if(!purged.hasOwnProperty(pt.ID)) {
+                else if (!purged.hasOwnProperty(pt.ID)) {
                     toPurge.push(pt.ID);
                 }
             }
@@ -2160,8 +2160,8 @@ LDRLoader.prototype.purgePart = function(ID) {
 /*
   Remove all sub models with part type 'ID' from this and everything within.
  */
-LDRPartType.prototype.purgePart = function(ID) {
-    if(this.isPart) {
+LDRPartType.prototype.purgePart = function (ID) {
+    if (this.isPart) {
         return; // Only purge non-parts.
     }
     this.steps.forEach(step => step.subModels = step.subModels.filter(sm => sm.ID !== ID));
@@ -2172,147 +2172,147 @@ LDRPartType.prototype.purgePart = function(ID) {
   Clean up all steps.
   This can cause additional steps (such as when a step contains both parts and sub models.
  */
-LDRPartType.prototype.cleanUp = function(loader) {
-    if(this.cleanSteps) {
+LDRPartType.prototype.cleanUp = function (loader) {
+    if (this.cleanSteps) {
         return; // Already done.
     }
     this.cleanSteps = true;
 
-    if(this.isReplacedPart()) {
-	this.replacement = this.steps[0].subModels[0].ID;
-	//loader.onWarning({message:'The part "' + this.ID + '" has been replaced by "' + this.replacement + '".', line:0, subModel:this.ID});
+    if (this.isReplacedPart()) {
+        this.replacement = this.steps[0].subModels[0].ID;
+        //loader.onWarning({message:'The part "' + this.ID + '" has been replaced by "' + this.replacement + '".', line:0, subModel:this.ID});
     }
     else {
-	let newSteps = [];
-	this.steps.forEach(step => step.cleanUp(loader, newSteps));
-	this.steps = newSteps;
+        let newSteps = [];
+        this.steps.forEach(step => step.cleanUp(loader, newSteps));
+        this.steps = newSteps;
     }
 }
 
-LDRPartType.prototype.toLDR = function(loader, skipFile) {
+LDRPartType.prototype.toLDR = function (loader, skipFile) {
     let ret = '';
-    if(!skipFile) {
-	ret = '0 FILE ' + this.ID + '\r\n';
+    if (!skipFile) {
+        ret = '0 FILE ' + this.ID + '\r\n';
     }
-    if(this.modelDescription) {
+    if (this.modelDescription) {
         ret += '0 ' + this.modelDescription + '\r\n';
     }
-    if(this.name) {
-	ret += '0 Name: ' + this.name + '\r\n';
+    if (this.name) {
+        ret += '0 Name: ' + this.name + '\r\n';
     }
-    if(this.author) {
+    if (this.author) {
         ret += '0 Author: ' + this.author + '\r\n';
     }
-    if(this.ldraw_org) {
+    if (this.ldraw_org) {
         ret += '0 !LDRAW_ORG ' + this.ldraw_org + '\r\n';
     }
-    if(this.license) {
+    if (this.license) {
         ret += '0 !LICENSE ' + this.license + '\r\n';
     }
-    if(this.isPart) { // BFC Statement:
-        if(!this.certifiedBFC) {
-            ret += '0 BFC NOCERTIFY\r\n';            
+    if (this.isPart) { // BFC Statement:
+        if (!this.certifiedBFC) {
+            ret += '0 BFC NOCERTIFY\r\n';
         }
         else {
             ret += '0 BFC CERTIFY ' + (this.CCW ? 'CCW' : 'CW') + '\r\n';
         }
     }
-    if(this.headerLines.length > 0) {
+    if (this.headerLines.length > 0) {
         ret += '\r\n'; // Empty line before additional header lines, such as 'THEME' and 'KEYWORDS'
-	let anyHistoryLines = false;
-	function printHeaderLine(line0) {	    
-	    if(!anyHistoryLines && line0.txt.startsWith('!HISTORY')) {
-		ret += '\r\n'; // Space before history lines
-		anyHistoryLines = true;
-	    }
-	    ret += line0.toLDR(loader);
-	}
+        let anyHistoryLines = false;
+        function printHeaderLine(line0) {
+            if (!anyHistoryLines && line0.txt.startsWith('!HISTORY')) {
+                ret += '\r\n'; // Space before history lines
+                anyHistoryLines = true;
+            }
+            ret += line0.toLDR(loader);
+        }
         this.headerLines.forEach(printHeaderLine);
     }
-    if(this.hasOwnProperty('preferredColor')) {
+    if (this.hasOwnProperty('preferredColor')) {
         ret += '\r\n0 !CMDLINE -c' + this.preferredColor + '\r\n';
     }
-    if(this.steps.length > 0) {
+    if (this.steps.length > 0) {
         ret += '\r\n';
-        this.steps.forEach((step, idx, a) => ret += step.toLDR(loader, idx === 0 ? null : a[idx-1].rotation, idx === a.length-1));
+        this.steps.forEach((step, idx, a) => ret += step.toLDR(loader, idx === 0 ? null : a[idx - 1].rotation, idx === a.length - 1));
     }
     ret += '\r\n';
     return ret;
 }
 
-LDRPartType.prototype.ensureGeometry = function(loader) {
-    if(this.geometry) {
-	return; // Already prepared.
+LDRPartType.prototype.ensureGeometry = function (loader) {
+    if (this.geometry) {
+        return; // Already prepared.
     }
     this.geometry = new LDRGeometry();
     this.geometry.fromPartType(loader, this);
 }
 
-LDRPartType.prototype.removePrimitivesAndSubParts = function(loader, parentID) {
-    if(!loader.cleanUpPrimitivesAndSubParts) {
-	return;
+LDRPartType.prototype.removePrimitivesAndSubParts = function (loader, parentID) {
+    if (!loader.cleanUpPrimitivesAndSubParts) {
+        return;
     }
 
-    if(this.cleaned) {
-	return; // When called multiple times from the same parent.
+    if (this.cleaned) {
+        return; // When called multiple times from the same parent.
     }
-    if(parentID) {
-	if(this.referencedFrom.hasOwnProperty(parentID)) {
-	    delete this.referencedFrom[parentID];
-	    this.references--;
-	}
+    if (parentID) {
+        if (this.referencedFrom.hasOwnProperty(parentID)) {
+            delete this.referencedFrom[parentID];
+            this.references--;
+        }
     }
 
     // Propagate:
     this.steps.forEach(step => step.removePrimitivesAndSubParts(loader));
 
     // Perform cleanup only if no part type references this:
-    if(this.references === 0) {
-        if(this.geometry) {
+    if (this.references === 0) {
+        if (this.geometry) {
             this.geometry.cleanTempData();
         }
         this.cleaned = true;
     }
 }
 
-LDRPartType.prototype.addStep = function(step) {
-    if(step.isEmpty() && this.steps.length === 0) {
-	return; // Totally illegal step.
+LDRPartType.prototype.addStep = function (step) {
+    if (step.isEmpty() && this.steps.length === 0) {
+        return; // Totally illegal step.
     }
-    
+
     // Update rotation in case of ADD;
-    if(step.rotation && step.rotation.type === "ADD") {
-        if(!this.lastRotation) {
+    if (step.rotation && step.rotation.type === "ADD") {
+        if (!this.lastRotation) {
             step.rotation.type = "REL";
         }
         else {
             step.rotation = new LDRStepRotation(step.rotation.x + this.lastRotation.x,
-                                                step.rotation.y + this.lastRotation.y,
-                                                step.rotation.z + this.lastRotation.z,
-                                                this.lastRotation.type);
+                step.rotation.y + this.lastRotation.y,
+                step.rotation.z + this.lastRotation.z,
+                this.lastRotation.type);
         }
     }
-    
+
     let sameRotation = LDRStepRotation.equals(step.rotation, this.lastRotation);
-    if(step.isEmpty() && sameRotation) {
-	return; // No change.
+    if (step.isEmpty() && sameRotation) {
+        return; // No change.
     }
-    if(this.steps.length > 0) {
-	let prevStep = this.steps[this.steps.length-1];
-	if(prevStep.isEmpty() && sameRotation) {
-	    // Special case: Merge into previous step:
-	    this.steps[this.steps.length-1] = step;
-	    return;
-	}
+    if (this.steps.length > 0) {
+        let prevStep = this.steps[this.steps.length - 1];
+        if (prevStep.isEmpty() && sameRotation) {
+            // Special case: Merge into previous step:
+            this.steps[this.steps.length - 1] = step;
+            return;
+        }
     }
     this.steps.push(step);
     this.lastRotation = step.rotation;
 }
-    
-LDRPartType.prototype.generateThreePart = function(loader, c, p, r, cull, inv, mc, pd, taskList) {
-    if(!this.geometry) {
-	if(this.isPart) {
-            if(taskList) {
+
+LDRPartType.prototype.generateThreePart = function (loader, c, p, r, cull, inv, mc, pd, taskList) {
+    if (!this.geometry) {
+        if (this.isPart) {
+            if (taskList) {
                 let self = this;
                 taskList.push(() => self.generateThreePart(loader, c, p, r, cull, inv, mc, pd));
                 mc.expandBoundingBoxByPoint(p); // Assumes p is within the part.
@@ -2321,55 +2321,55 @@ LDRPartType.prototype.generateThreePart = function(loader, c, p, r, cull, inv, m
             else {
                 this.ensureGeometry(loader);
             }
-	}
-	else {
+        }
+        else {
             this.steps.forEach(step => step.generateThreePart(loader, c, p, r, cull, inv, mc, taskList));
-	    return;
-	}
+            return;
+        }
     }
 
-    if(loader.physicalRenderingAge === 0) {
+    if (loader.physicalRenderingAge === 0) {
         this.geometry.buildGeometries();
     }
     else {
         this.geometry.buildPhysicalGeometries();
     }
     this.removePrimitivesAndSubParts(loader); // This part is generated - clear sub-parts.
-    
+
     function transformColor(tc) {
-	if(tc === '16') {
-	    return c; // Main color
+        if (tc === '16') {
+            return c; // Main color
         }
-	else if(tc === '24') {
-	    return c === 16 ? 24 : (c < 0 ? c : -c-1); // Edge color
+        else if (tc === '24') {
+            return c === 16 ? 24 : (c < 0 ? c : -c - 1); // Edge color
         }
-	return parseInt(tc);
+        return parseInt(tc);
     }
 
     let m4 = new THREE.Matrix4();
     let m3e = r.elements;
     m4.set(
-	m3e[0], m3e[3], m3e[6], p.x,
-	m3e[1], m3e[4], m3e[7], p.y,
-	m3e[2], m3e[5], m3e[8], p.z,
-	0, 0, 0, 1
+        m3e[0], m3e[3], m3e[6], p.x,
+        m3e[1], m3e[4], m3e[7], p.y,
+        m3e[2], m3e[5], m3e[8], p.z,
+        0, 0, 0, 1
     );
-    
-    // Normal triangle geometries:
-    for(let tc in this.geometry.triangleGeometries) {
-	if(!this.geometry.triangleGeometries.hasOwnProperty(tc)) {
-	    continue;
-	}
-        let c3 = transformColor(tc);
-	let g = this.geometry.triangleGeometries[tc];
 
-	let material;
-	if(loader.physicalRenderingAge === 0) { // Simple rendering:
+    // Normal triangle geometries:
+    for (let tc in this.geometry.triangleGeometries) {
+        if (!this.geometry.triangleGeometries.hasOwnProperty(tc)) {
+            continue;
+        }
+        let c3 = transformColor(tc);
+        let g = this.geometry.triangleGeometries[tc];
+
+        let material;
+        if (loader.physicalRenderingAge === 0) { // Simple rendering:
             material = new Colors.buildTriangleMaterial(c3, false);
         }
-	else { // Physical rendering:
+        else { // Physical rendering:
             material = Colors.buildStandardMaterial(c3, false);
-	}
+        }
         let mesh = new THREE.Mesh(g.clone(), material); // Using clone to ensure matrix in next line doesn't affect other usages of the geometry.
         mesh.receiveShadow = mesh.castShadow = loader.physicalRenderingAge !== 0;
         mesh.geometry.applyMatrix4(m4);
@@ -2378,18 +2378,18 @@ LDRPartType.prototype.generateThreePart = function(loader, c, p, r, cull, inv, m
     }
 
     let self = this;
-    for(let idx in this.geometry.texmapGeometries) { // Texmap geometries:
-        if(!this.geometry.texmapGeometries.hasOwnProperty(idx)) {
+    for (let idx in this.geometry.texmapGeometries) { // Texmap geometries:
+        if (!this.geometry.texmapGeometries.hasOwnProperty(idx)) {
             continue;
         }
         this.geometry.texmapGeometries[idx].forEach(obj => {
             let g = obj.g, c2 = obj.c;
             let c3 = transformColor(c2);
             let textureFile = TexmapPlacements[idx].file;
-	    
+
             let material;
             let buildMaterial, setMap;
-            if(loader.physicalRenderingAge === 0) {
+            if (loader.physicalRenderingAge === 0) {
                 buildMaterial = t => Colors.buildTriangleMaterial(c3, t);
                 setMap = t => material.uniforms.map.value = t;
             }
@@ -2397,8 +2397,8 @@ LDRPartType.prototype.generateThreePart = function(loader, c, p, r, cull, inv, m
                 buildMaterial = t => Colors.buildStandardMaterial(c3, t);
                 setMap = t => material.map = t;
             }
-	    
-            if(loader.texmaps[textureFile] === true) { // Texture not yet loaded:
+
+            if (loader.texmaps[textureFile] === true) { // Texture not yet loaded:
                 material = buildMaterial(true);
                 function setTexmap(t) {
                     setMap(t);
@@ -2410,72 +2410,72 @@ LDRPartType.prototype.generateThreePart = function(loader, c, p, r, cull, inv, m
                 let texture = loader.texmaps[textureFile];
                 material = buildMaterial(texture);
             }
-	    
+
             let mesh = new THREE.Mesh(g.clone(), material);
             mesh.geometry.applyMatrix4(m4);
             mc.addMesh(c3, mesh, pd);
         });
     }
 
-    for(let tc in this.geometry.lineGeometries) {
-	if(!this.geometry.lineGeometries.hasOwnProperty(tc)) {
-	    continue;
-	}
+    for (let tc in this.geometry.lineGeometries) {
+        if (!this.geometry.lineGeometries.hasOwnProperty(tc)) {
+            continue;
+        }
         let c3 = transformColor(tc);
 
-	let material = new Colors.buildLineMaterial(c3, false);
-	let normalLines = new THREE.LineSegments(this.geometry.lineGeometries[tc], material);
-	normalLines.applyMatrix4(m4);
-	mc.addLines(c3, normalLines, pd, false);
+        let material = new Colors.buildLineMaterial(c3, false);
+        let normalLines = new THREE.LineSegments(this.geometry.lineGeometries[tc], material);
+        normalLines.applyMatrix4(m4);
+        mc.addLines(c3, normalLines, pd, false);
     }
-    
-    for(let tc in this.geometry.conditionalLineGeometries) {
-	if(!this.geometry.conditionalLineGeometries.hasOwnProperty(tc)) {
-	    continue;
-	}
+
+    for (let tc in this.geometry.conditionalLineGeometries) {
+        if (!this.geometry.conditionalLineGeometries.hasOwnProperty(tc)) {
+            continue;
+        }
         let c3 = transformColor(tc);
 
-	let material = new Colors.buildLineMaterial(c3, true);
-	let conditionalLines = new THREE.LineSegments(this.geometry.conditionalLineGeometries[tc], material);
-	conditionalLines.applyMatrix4(m4);
-	mc.addLines(c3, conditionalLines, pd, true);
+        let material = new Colors.buildLineMaterial(c3, true);
+        let conditionalLines = new THREE.LineSegments(this.geometry.conditionalLineGeometries[tc], material);
+        conditionalLines.applyMatrix4(m4);
+        mc.addLines(c3, conditionalLines, pd, true);
     }
 
     let b = this.geometry.boundingBox;
     mc.expandBoundingBox(b, m4);
 }
-    
-LDRPartType.prototype.isPrimitive = function() {
-    if(!this.ldraw_ord) {
+
+LDRPartType.prototype.isPrimitive = function () {
+    if (!this.ldraw_ord) {
         return false;
     }
     let lo = this.ldraw_org.split(' ')[0]; // First token.
     return lo === 'Primitive' || lo === 'Subpart' || lo === '8_Primitive' || lo === '48_Primitive';
 }
 
-LDRPartType.prototype.computeIsPart = function(loader) {
+LDRPartType.prototype.computeIsPart = function (loader) {
     // Simple checks:
-    if(this.steps.length !== 1) {
+    if (this.steps.length !== 1) {
         return false; // No steps in parts.
     }
     let s = this.steps[0];
-    if(s.hasPrimitives()) {
+    if (s.hasPrimitives()) {
         return true; // Contains line, triangle or quad primitives.
     }
 
     // LDRAW_ORG checks:
-    if(this.isOfficialLDraw()) {
+    if (this.isOfficialLDraw()) {
         return true;
     }
-    
+
     // Check sub-models. If any is a primitive or subpart, then this is a part:
-    for(let i = 0; i < s.subModels.length; i++) {
+    for (let i = 0; i < s.subModels.length; i++) {
         let t = loader.getPartType(s.subModels[i].ID);
-	if(t) {
-            if(t.isPrimitive()) {
+        if (t) {
+            if (t.isPrimitive()) {
                 return true;
             }
-            if(t.steps.length !== 1) {
+            if (t.steps.length !== 1) {
                 return false; // Sub model is not a part.
             }
         }
@@ -2485,42 +2485,42 @@ LDRPartType.prototype.computeIsPart = function(loader) {
 }
 
 // Official LDraw part types: https://www.ldraw.org/article/398.html
-LDRPartType.prototype.isOfficialLDraw = function() {
-    if(!this.ldraw_org) {
+LDRPartType.prototype.isOfficialLDraw = function () {
+    if (!this.ldraw_org) {
         return false;
     }
     let lo = this.ldraw_org.split(' ')[0]; // First token.
-    return lo === 'Part' || lo === 'Primitive' || lo === 'Subpart' || 
-           lo === '8_Primitive' || lo === '48_Primitive' || lo === 'Shortcut';
+    return lo === 'Part' || lo === 'Primitive' || lo === 'Subpart' ||
+        lo === '8_Primitive' || lo === '48_Primitive' || lo === 'Shortcut';
 }
 
-LDRPartType.prototype.isReplacedPart = function() {
-    if(!this.isPart || this.steps.length === 0) {
-	return false; // Not a part
+LDRPartType.prototype.isReplacedPart = function () {
+    if (!this.isPart || this.steps.length === 0) {
+        return false; // Not a part
     }
     let step = this.steps[0];
-    if(step.hasPrimitives() || step.subModels.length !== 1) {
-	return false; // Has primitives or is not consisting of a single sub model.
+    if (step.hasPrimitives() || step.subModels.length !== 1) {
+        return false; // Has primitives or is not consisting of a single sub model.
     }
     let sm = step.subModels[0];
-    if(sm.c !== 16 || sm.p.x !== 0 || sm.p.y !== 0 || sm.p.z !== 0) {
-	return false; // Not color 16 or at position (0,0,0).
+    if (sm.c !== 16 || sm.p.x !== 0 || sm.p.y !== 0 || sm.p.z !== 0) {
+        return false; // Not color 16 or at position (0,0,0).
     }
     let e = sm.r.elements;
-    let check = [1,0,0,0,1,0,0,0,1];
-    for(let i = 0; i < 9; i++) {
-	if(e[i] !== check[i]) {
-	    return false; // Not default rotation.
-	}
+    let check = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    for (let i = 0; i < 9; i++) {
+        if (e[i] !== check[i]) {
+            return false; // Not default rotation.
+        }
     }
     return true;
 }
 
-LDRPartType.prototype.countParts = function(loader) {
-    if(this.cnt >= 0 || this.isPart) {
-	return this.cnt;
+LDRPartType.prototype.countParts = function (loader) {
+    if (this.cnt >= 0 || this.isPart) {
+        return this.cnt;
     }
-    this.cnt = this.steps.map(step => step.countParts(loader)).reduce((a,b)=>a+b, 0);
+    this.cnt = this.steps.map(step => step.countParts(loader)).reduce((a, b) => a + b, 0);
     return this.cnt;
 }
 
@@ -2528,7 +2528,7 @@ LDRPartType.prototype.countParts = function(loader) {
   0 !TEXMAP (START | NEXT) <method> <parameters> <pngfile> [GLOSSMAP pngfile]
  */
 let TexmapPlacements = [];
-let TexmapPlacement = function() { // Can be set either from parts when read from LDraw file, or from packed indexeddb object.
+let TexmapPlacement = function () { // Can be set either from parts when read from LDraw file, or from packed indexeddb object.
     this.type; // 0 = planar, 1 = cylindrical, 2 = spherical.
     this.p = [];
 
@@ -2544,7 +2544,7 @@ let TexmapPlacement = function() { // Can be set either from parts when read fro
     this.idx; // Index in TexmapPlacements
 }
 
-TexmapPlacement.prototype.clone = function() {
+TexmapPlacement.prototype.clone = function () {
     let x = new TexmapPlacement();
 
     x.type = this.type;
@@ -2552,10 +2552,10 @@ TexmapPlacement.prototype.clone = function() {
     x.a = this.a;
     x.b = this.b;
 
-    if(this.type === 0) {
+    if (this.type === 0) {
         x.setPlanar();
     }
-    else if(this.type === 1) {
+    else if (this.type === 1) {
         x.setCylindrical();
     }
     else {
@@ -2572,23 +2572,23 @@ TexmapPlacement.prototype.clone = function() {
     return x;
 }
 
-TexmapPlacement.prototype.placeAt = function(pd) {
+TexmapPlacement.prototype.placeAt = function (pd) {
     let p = new THREE.Vector3();
-    for(let i = 0; i < this.p.length; i++) {
-	let v = this.p[i];
-	
-	p.set(v.x, v.y, v.z);
-	p.applyMatrix3(pd.r);
-	p.add(pd.p);
-	v.x = p.x;
-	v.y = p.y;
-	v.z = p.z;
+    for (let i = 0; i < this.p.length; i++) {
+        let v = this.p[i];
+
+        p.set(v.x, v.y, v.z);
+        p.applyMatrix3(pd.r);
+        p.add(pd.p);
+        v.x = p.x;
+        v.y = p.y;
+        v.z = p.z;
     }
     // Update UV transformations:
-    if(this.type === 0) {
+    if (this.type === 0) {
         this.setPlanar();
     }
-    else if(this.type === 1) {
+    else if (this.type === 1) {
         this.setCylindrical();
     }
     else {
@@ -2596,15 +2596,15 @@ TexmapPlacement.prototype.placeAt = function(pd) {
     }
 }
 
-TexmapPlacement.prototype.setFromParts = function(parts) {
-    if(parts.length < 13) {
+TexmapPlacement.prototype.setFromParts = function (parts) {
+    if (parts.length < 13) {
         this.error = 'Too few arguments on !TEXMAP line';
         return;
     }
-    if(parts[2] === 'START') {
+    if (parts[2] === 'START') {
         // OK
     }
-    else if(parts[2] === 'NEXT') {
+    else if (parts[2] === 'NEXT') {
         this.nextOnly = true;
     }
     else {
@@ -2613,18 +2613,18 @@ TexmapPlacement.prototype.setFromParts = function(parts) {
     }
 
     let idx = 4;
-    for(let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
         this.p.push(new THREE.Vector3(parseFloat(parts[idx++]), parseFloat(parts[idx++]), parseFloat(parts[idx++])));
     }
 
-    if(parts[3] === 'PLANAR') {
+    if (parts[3] === 'PLANAR') {
         this.setPlanar();
     }
-    else if(parts[3] === 'CYLINDRICAL' && parts.length > 13) {
+    else if (parts[3] === 'CYLINDRICAL' && parts.length > 13) {
         this.a = parseFloat(parts[idx++]) * Math.PI / 180;
         this.setCylindrical();
     }
-    else if(parts[3] === 'SPHERICAL' && parts.length > 14) {
+    else if (parts[3] === 'SPHERICAL' && parts.length > 14) {
         this.a = parseFloat(parts[idx++]) * Math.PI / 180;
         this.b = parseFloat(parts[idx++]) * Math.PI / 180;
         this.setSpherical();
@@ -2635,21 +2635,21 @@ TexmapPlacement.prototype.setFromParts = function(parts) {
     }
 
     this.file = parts[idx];
-    if(parts[parts.length-2] === 'GLOSSMAP') {
-        this.glossmapFile = parts[idx+2];
+    if (parts[parts.length - 2] === 'GLOSSMAP') {
+        this.glossmapFile = parts[idx + 2];
     }
 
     this.idx = TexmapPlacements.length;
     TexmapPlacements.push(this);
 }
 
-TexmapPlacement.prototype.use = function() {
-    if(this.nextOnly) {
+TexmapPlacement.prototype.use = function () {
+    if (this.nextOnly) {
         this.used = true;
     }
 }
 
-TexmapPlacement.prototype.setPlanar = function() {
+TexmapPlacement.prototype.setPlanar = function () {
     this.type = 0; // 0 for planar.
 
     // Normal (N1) and D-value (D1) from plane formula N.p+D=0 for plane P1:
@@ -2661,11 +2661,11 @@ TexmapPlacement.prototype.setPlanar = function() {
     this.N2 = new THREE.Vector3(); this.N2.subVectors(this.p[2], this.p[0]);
     this.N2LenSq = this.N2.lengthSq();
     this.D2 = -this.N2.dot(this.p[0]);
-    
+
     this.getUV = this.getUVPlanar;
 }
 
-TexmapPlacement.prototype.setCylindrical = function() {
+TexmapPlacement.prototype.setCylindrical = function () {
     this.type = 1; // 1 for cylindrical.
 
     this.n = new THREE.Vector3(); this.n.subVectors(this.p[1], this.p[0]);
@@ -2679,7 +2679,7 @@ TexmapPlacement.prototype.setCylindrical = function() {
     this.getUV = this.getUVCylindrical;
 }
 
-TexmapPlacement.prototype.setSpherical = function() {
+TexmapPlacement.prototype.setSpherical = function () {
     this.type = 2; // 2 for spherical.
 
     // n = p1p2
@@ -2688,22 +2688,22 @@ TexmapPlacement.prototype.setSpherical = function() {
     // N1 = Normal of P1:
     this.N1 = new THREE.Vector3(); this.N1.crossVectors(this.n, this.m).normalize();
     this.D = -this.N1.dot(this.p[0]);
-    
+
     this.getUV = this.getUVSpherical;
 }
 
-TexmapPlacement.prototype.packInto = function(arrayI, arrayF, arrayS, subModelMap) {
+TexmapPlacement.prototype.packInto = function (arrayI, arrayF, arrayS, subModelMap) {
     arrayI.push(this.idx, this.type);
     this.p.forEach(pt => arrayF.push(pt.x, pt.y, pt.z));
-    if(this.type > 0) {
+    if (this.type > 0) {
         arrayF.push(this.a);
     }
-    if(this.type > 1) {
+    if (this.type > 1) {
         arrayF.push(this.b);
     }
 
     // Files:
-    if(this.glossmapFile) {
+    if (this.glossmapFile) {
         arrayI.push(2);
         arrayS.push(this.glossmapFile);
     }
@@ -2715,30 +2715,30 @@ TexmapPlacement.prototype.packInto = function(arrayI, arrayF, arrayS, subModelMa
     this.fallback.packInto(arrayI, arrayF, arrayS, subModelMap, false); // Flase since there are no comments in a fallback
 }
 
-TexmapPlacement.prototype.unpackFrom = function(arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList) {
+TexmapPlacement.prototype.unpackFrom = function (arrayI, arrayF, arrayS, idxI, idxF, idxS, subModelList) {
     this.idx = arrayI[idxI++];
     this.type = arrayI[idxI++];
-    for(let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
         this.p.push(new THREE.Vector3(arrayF[idxF++], arrayF[idxF++], arrayF[idxF++]));
     }
 
-    if(this.type > 0) {
+    if (this.type > 0) {
         this.a = arrayF[idxF++];
     }
-    if(this.type > 1) {
+    if (this.type > 1) {
         this.b = arrayF[idxF++];
     }
 
     let hasGlossmap = arrayI[idxI++] === 2;
-    if(hasGlossmap) {
+    if (hasGlossmap) {
         this.glossmapFile = arrayS[idxS++];
     }
     this.file = arrayS[idxS++];
 
-    if(this.type === 0) {
+    if (this.type === 0) {
         this.setPlanar();
     }
-    else if(this.type === 1) {
+    else if (this.type === 1) {
         this.setCylindrical();
     }
     else {
@@ -2752,7 +2752,7 @@ TexmapPlacement.prototype.unpackFrom = function(arrayI, arrayF, arrayS, idxI, id
 
 // Plane with normal n and p0 being a point on the plane. p is the point to project.
 // q = p - (n * (p-p0))*n. q is projected point.
-TexmapPlacement.prototype.projectPointToPlane = function(n, p0, p) {
+TexmapPlacement.prototype.projectPointToPlane = function (n, p0, p) {
     let pp0 = new THREE.Vector3(); pp0.subVectors(p, p0);
     let npp0 = n.dot(pp0);
     let npp0n = new THREE.Vector3(); npp0n.copy(n); npp0n.multiplyScalar(npp0);
@@ -2763,13 +2763,13 @@ TexmapPlacement.prototype.projectPointToPlane = function(n, p0, p) {
 }
 
 // Use this.p = [p1,p2,p3]
-TexmapPlacement.prototype.getUVPlanar = function(p) {
-    let toPlane = (n, D) => n.x*p.x + n.y*p.y + n.z*p.z + D;
+TexmapPlacement.prototype.getUVPlanar = function (p) {
+    let toPlane = (n, D) => n.x * p.x + n.y * p.y + n.z * p.z + D;
 
     let U = toPlane(this.N1, this.D1) / this.N1LenSq;
     let V = 1 - toPlane(this.N2, this.D2) / this.N2LenSq; // Inversion is required since textures by default are flipped
-    
-    return [U,V];
+
+    return [U, V];
 }
 
 /*
@@ -2790,7 +2790,7 @@ p -> (U,V):
 The point p will be one of the vertices of a triangle. In case V=0, the cylindrical nature of 
 The two points pCtx1 and cPtx2 are for providing context of the origi
  */
-TexmapPlacement.prototype.getUVCylindrical = function(p, pCtx1, pCtx2) {
+TexmapPlacement.prototype.getUVCylindrical = function (p, pCtx1, pCtx2) {
     let self = this;
     function getU(pt) {
         let q = self.projectPointToPlane(self.n, self.p[0], pt);
@@ -2801,17 +2801,17 @@ TexmapPlacement.prototype.getUVCylindrical = function(p, pCtx1, pCtx2) {
         return U;
     }
     let U = getU(p);
-    if(-1e-4 < U && U < 1e-4 || -1e-4 < U-1 && U-1 < 1e-4) { // Fix wraparound issue.
+    if (-1e-4 < U && U < 1e-4 || -1e-4 < U - 1 && U - 1 < 1e-4) { // Fix wraparound issue.
         let uCtx1 = getU(pCtx1), uCtx2 = getU(pCtx2);
-        if(Math.abs(uCtx2-U) > 0.75 || Math.abs(uCtx1-U) > 0.75) {
-            U = 1-U;
+        if (Math.abs(uCtx2 - U) > 0.75 || Math.abs(uCtx1 - U) > 0.75) {
+            U = 1 - U;
         }
-    }    
+    }
 
-    let distToP1Disc = this.n.x*p.x + this.n.y*p.y + this.n.z*p.z + this.D;
+    let distToP1Disc = this.n.x * p.x + this.n.y * p.y + this.n.z * p.z + this.D;
     let V = -distToP1Disc / this.nLen;
 
-    return [U,V];
+    return [U, V];
 }
 
 /*
@@ -2833,10 +2833,10 @@ q2 = proj(p onto P2)
 U = angle(n, p1q1)/a 
 V = angle(n, p1q2)/b
  */
-TexmapPlacement.prototype.getUVSpherical = function(p, pCtx1, pCtx2) {
+TexmapPlacement.prototype.getUVSpherical = function (p, pCtx1, pCtx2) {
     let self = this;
 
-    let a = new THREE.Vector3(); 
+    let a = new THREE.Vector3();
     // angle(a,b) = atan2((axb) . n, a.b), a = q-p1
     function getAngle(q, b, n) {
         a.subVectors(q, self.p[0]);
@@ -2850,46 +2850,46 @@ TexmapPlacement.prototype.getUVSpherical = function(p, pCtx1, pCtx2) {
     }
 
     let U = getU(p);
-    if(U < 1e-4) { // Fix wraparound issue.
+    if (U < 1e-4) { // Fix wraparound issue.
         let uCtx1 = getU(pCtx1), uCtx2 = getU(pCtx2);
-        if(uCtx2 > 0.75 || uCtx1 > 0.75) {
-            U = 1-U;
+        if (uCtx2 > 0.75 || uCtx1 > 0.75) {
+            U = 1 - U;
         }
     }
 
     let distToP = this.p[0].distanceTo(p);
-    let distToP1 = this.N1.x*p.x + this.N1.y*p.y + this.N1.z*p.z + this.D;
+    let distToP1 = this.N1.x * p.x + this.N1.y * p.y + this.N1.z * p.z + this.D;
     let angle = Math.asin(distToP1 / distToP);
     let V = 0.5 + angle / this.b;
 
-    return [U,V];
+    return [U, V];
 }
 
-TexmapPlacement.prototype.toLDR = function(lines, loader) {
+TexmapPlacement.prototype.toLDR = function (lines, loader) {
     let nextOnly = lines.length === 1 && this.fallback.isEmpty();
     let method = this.type === 0 ? 'PLANAR' : (this.type === 1 ? 'CYLINDRICAL' : 'SPHERICAL');
 
     let ret = '0 !TEXMAP ' + (nextOnly ? 'NEXT' : 'START') + ' ' + method + ' ';
     this.p.forEach(pt => ret += pt.toLDR() + ' ');
-    if(this.type > 0) {
+    if (this.type > 0) {
         ret += parseFloat((this.a * 180 / Math.PI).toFixed(4)) + ' ';
     }
-    if(this.type > 1) {
+    if (this.type > 1) {
         ret += parseFloat((this.b * 180 / Math.PI).toFixed(4)) + ' ';
     }
     ret += this.file;
-    if(this.glossmapFile) {
+    if (this.glossmapFile) {
         ret += ' ' + this.glossmapFile;
     }
     ret += '\r\n';
 
     lines.forEach(line => ret += '0 !: ' + line.toLDR(loader)); // Remember the special formatting prefix here!
-    
-    if(!nextOnly) {
-	if(!this.fallback.isEmpty()) {
+
+    if (!nextOnly) {
+        if (!this.fallback.isEmpty()) {
             ret += '0 !TEXMAP FALLBACK\r\n';
             ret += this.fallback.toLDR(loader, null, true);
-	}
+        }
         ret += '0 !TEXMAP END\r\n';
     }
 
@@ -2897,105 +2897,105 @@ TexmapPlacement.prototype.toLDR = function(lines, loader) {
 }
 
 // Studio 2.0 Texmap functions:
-LDRLoader.prototype.toLDRStudio = function(c) {
+LDRLoader.prototype.toLDRStudio = function (c) {
     let self = this;
 
     // Mark all parts that have texmaps, as these should be downloaded separately:
     function setTexmap(pt) {
-	if(!pt.isPart || pt.steps.length === 0) {
-	    return false; // Not a part.
-	}
+        if (!pt.isPart || pt.steps.length === 0) {
+            return false; // Not a part.
+        }
         let step = pt.steps[0];
-	
-	function find(list) {
-	    let x = list.find(y => y.tmp);
-	    if(x) {
-		pt.texmapFile = x.tmp.file;
-		return true;
-	    }
-	    return false;
-	}
-	find(step.triangles) || find(step.quads) || find(step.subModels);
+
+        function find(list) {
+            let x = list.find(y => y.tmp);
+            if (x) {
+                pt.texmapFile = x.tmp.file;
+                return true;
+            }
+            return false;
+        }
+        find(step.triangles) || find(step.quads) || find(step.subModels);
     }
     this.applyOnPartTypes(setTexmap);
 
     let seenColors = {}; // id => {colors}
     function findColorsFor(id, c) {
-	let pt = self.getPartType(id);	
-	if(pt.isPart) {
-	    return; // Don't include parts.
-	}
-	if(!seenColors.hasOwnProperty(id)) {
-	    seenColors[id] = {};
-	}
-	sc = seenColors[id];
-	if(sc.hasOwnProperty(c)) {
-	    return; // Already handled.
-	}
-	sc[c] = true;
-	pt.steps.forEach(step => step.subModels.forEach(sm => findColorsFor(sm.ID, sm.c === 16 ? c : sm.c)));
+        let pt = self.getPartType(id);
+        if (pt.isPart) {
+            return; // Don't include parts.
+        }
+        if (!seenColors.hasOwnProperty(id)) {
+            seenColors[id] = {};
+        }
+        sc = seenColors[id];
+        if (sc.hasOwnProperty(c)) {
+            return; // Already handled.
+        }
+        sc[c] = true;
+        pt.steps.forEach(step => step.subModels.forEach(sm => findColorsFor(sm.ID, sm.c === 16 ? c : sm.c)));
     }
     findColorsFor(this.mainModel, c);
 
     let ret = this.getMainModel().toLDRColored(this, c);
-    for(let id in seenColors) {
-	if(!seenColors.hasOwnProperty(id) || id === self.mainModel) {
-	    continue;
-	}
-	let obj = seenColors[id];
-	for(let c in obj) {
-	    if(obj.hasOwnProperty(c)) {
-		ret += self.getPartType(id).toLDRColored(self, c);
-	    }
-	}
+    for (let id in seenColors) {
+        if (!seenColors.hasOwnProperty(id) || id === self.mainModel) {
+            continue;
+        }
+        let obj = seenColors[id];
+        for (let c in obj) {
+            if (obj.hasOwnProperty(c)) {
+                ret += self.getPartType(id).toLDRColored(self, c);
+            }
+        }
     }
     return ret;
 }
-LDRPartType.prototype.toLDRColored = function(loader, c) {
+LDRPartType.prototype.toLDRColored = function (loader, c) {
     let ret = '0 FILE ' + c + '__' + this.ID + '\r\n';
-    if(this.modelDescription) {
+    if (this.modelDescription) {
         ret += '0 ' + this.modelDescription + '\r\n';
     }
     ret += '0 Name: ' + c + '__' + this.ID + '\r\n';
 
-    if(this.author) {
+    if (this.author) {
         ret += '0 Author: ' + this.author + '\r\n';
     }
-    if(this.ldraw_org) {
+    if (this.ldraw_org) {
         ret += '0 !LDRAW_ORG ' + this.ldraw_org + '\r\n';
     }
-    if(this.license) {
+    if (this.license) {
         ret += '0 !LICENSE ' + this.license + '\r\n';
     }
-    if(this.isPart) { // BFC Statement:
-        if(!this.certifiedBFC) {
-            ret += '0 BFC NOCERTIFY\r\n';            
+    if (this.isPart) { // BFC Statement:
+        if (!this.certifiedBFC) {
+            ret += '0 BFC NOCERTIFY\r\n';
         }
         else {
             ret += '0 BFC CERTIFY ' + (this.CCW ? 'CCW' : 'CW') + '\r\n';
         }
     }
-    if(this.headerLines.length > 0) {
+    if (this.headerLines.length > 0) {
         ret += '\r\n'; // Empty line before additional header lines, such as 'THEME' and 'KEYWORDS'
         this.headerLines.forEach(line => ret += line.toLDR(loader));
     }
-    if(this.hasOwnProperty('preferredColor')) {
+    if (this.hasOwnProperty('preferredColor')) {
         ret += '\r\n0 !CMDLINE -c' + this.preferredColor + '\r\n';
     }
-    if(this.steps.length > 0) {
+    if (this.steps.length > 0) {
         ret += '\r\n';
-        this.steps.forEach((step, idx, a) => ret += step.toLDRColored(loader, idx === 0 ? null : a[idx-1].r, idx === a.length-1, c));
+        this.steps.forEach((step, idx, a) => ret += step.toLDRColored(loader, idx === 0 ? null : a[idx - 1].r, idx === a.length - 1, c));
     }
     ret += '\r\n';
     return ret;
 }
-LDRPartDescription.prototype.toLDRColored = function(loader, c) {
+LDRPartDescription.prototype.toLDRColored = function (loader, c) {
     let pt = loader.getPartType(this.ID);
     let c2 = this.c == 16 ? c : this.c;
     let id = pt.isPart ? pt.ID : (c2 + '__' + this.ID);
     return '1 ' + c2 + ' ' + this.p.toLDR() + ' ' + this.r.toLDR() + ' ' + id + '\r\n';
 }
-LDRStep.prototype.toLDRColored = function(loader, prevStepRotation, isLastStep, c) {
+LDRStep.prototype.toLDRColored = function (loader, prevStepRotation, isLastStep, c) {
     let ret = '';
 
     this.subModels.forEach(sm => ret += sm.toLDRColored(loader, c));
@@ -3003,17 +3003,17 @@ LDRStep.prototype.toLDRColored = function(loader, prevStepRotation, isLastStep, 
     this.quads.forEach(x => ret += x.toLDR());
 
     // End with STEP or ROTSTEP:
-    if(!this.r) {
-        if(prevStepRotation) {
+    if (!this.r) {
+        if (prevStepRotation) {
             ret += '0 ROTSTEP END\r\n';
         }
-        else if(!isLastStep) {
+        else if (!isLastStep) {
             ret += '0 STEP\r\n';
         }
     }
     else { // We have a rotation. Check against prev:
-        if(THREE.LDRStepRotation.equals(this.r, prevStepRotation)) {
-            ret += '0 STEP\r\n';            
+        if (THREE.LDRStepRotation.equals(this.r, prevStepRotation)) {
+            ret += '0 STEP\r\n';
         }
         else {
             ret += this.r.toLDR();
@@ -3021,9 +3021,9 @@ LDRStep.prototype.toLDRColored = function(loader, prevStepRotation, isLastStep, 
     }
     return ret;
 }
-LDRPartType.prototype.toStudioFile = function(ldrLoader) {
-    if(!this.isPart) {
-	throw 'The part type ' + this.ID + ' cannot be converted to a Studio 2.0 file since it is not a part';
+LDRPartType.prototype.toStudioFile = function (ldrLoader) {
+    if (!this.isPart) {
+        throw 'The part type ' + this.ID + ' cannot be converted to a Studio 2.0 file since it is not a part';
     }
     // We now know there is exactly 1 step:
     let step = this.steps[0];
@@ -3032,31 +3032,31 @@ LDRPartType.prototype.toStudioFile = function(ldrLoader) {
     let tt = []; // Textured triangles
     let tmp;
     step.triangles.filter(x => x.tmp).forEach(x => {
-	tmp = x.tmp.file;
+        tmp = x.tmp.file;
         tt.push(x);
     });
     step.quads.filter(x => x.tmp).forEach(x => {
-	tmp = x.tmp.file;
-        tt.push({c:x.c, p1:x.p1, p2:x.p2, p3:x.p3, tmp:x.tmp});
-        tt.push({c:x.c, p1:x.p1, p2:x.p3, p3:x.p4, tmp:x.tmp});
+        tmp = x.tmp.file;
+        tt.push({ c: x.c, p1: x.p1, p2: x.p2, p3: x.p3, tmp: x.tmp });
+        tt.push({ c: x.c, p1: x.p1, p2: x.p3, p3: x.p4, tmp: x.tmp });
     });
 
     // Find dataurl:
     let dataurl = ldrLoader.texmapDataurls.find(obj => obj.id === tmp);
 
     let ret = '';
-    if(dataurl) {
-	ret = '0 FILE ' + this.ID + '\r\n';
+    if (dataurl) {
+        ret = '0 FILE ' + this.ID + '\r\n';
     }
     ret += '0 ' + (this.modelDescription ? this.modelDescription : '') +
-	'\r\n0 Name: ' + this.ID +
-	'\r\n0 Author: ' + (this.author ? this.author : '') + 
-	'\r\n0 !LICENSE ' + (this.license ? this.license : '') + 
-	'\r\n0 BFC ' + (this.certifiedBFC?'':'NO') + 'CERTIFY ' + (this.CCW ? '' : 'CW') + 
+        '\r\n0 Name: ' + this.ID +
+        '\r\n0 Author: ' + (this.author ? this.author : '') +
+        '\r\n0 !LICENSE ' + (this.license ? this.license : '') +
+        '\r\n0 BFC ' + (this.certifiedBFC ? '' : 'NO') + 'CERTIFY ' + (this.CCW ? '' : 'CW') +
         '\r\n';
 
-    if(dataurl) {
-	ret += '0 PE_TEX_PATH -1\r\n0 PE_TEX_INFO ' + dataurl.content + '\r\n';
+    if (dataurl) {
+        ret += '0 PE_TEX_PATH -1\r\n0 PE_TEX_INFO ' + dataurl.content + '\r\n';
     }
 
     step.subModels.forEach(x => ret += x.toLDR(ldrLoader));
@@ -3066,10 +3066,10 @@ LDRPartType.prototype.toStudioFile = function(ldrLoader) {
     // Convert all texture triangles:
     tt.forEach(x => { // Studio 2.0 triangle lines:
         ret += '3 ' + x.c + ' ' + x.p1.toLDR() + ' ' + x.p2.toLDR() + ' ' + x.p3.toLDR();
-        let [U1, V1]=x.tmp.getUV(x.p1, x.p2, x.p3);
-        let [U2, V2]=x.tmp.getUV(x.p2, x.p3, x.p1);
-        let [U3, V3]=x.tmp.getUV(x.p3, x.p1, x.p2);
-        [U1,V1,U2,V2,U3,V3].map(convertFloat).forEach(x => ret += ' ' + x);
+        let [U1, V1] = x.tmp.getUV(x.p1, x.p2, x.p3);
+        let [U2, V2] = x.tmp.getUV(x.p2, x.p3, x.p1);
+        let [U3, V3] = x.tmp.getUV(x.p3, x.p1, x.p2);
+        [U1, V1, U2, V2, U3, V3].map(convertFloat).forEach(x => ret += ' ' + x);
         ret += '\r\n';
     });
 
@@ -3078,7 +3078,7 @@ LDRPartType.prototype.toStudioFile = function(ldrLoader) {
     });
     step.quads.filter(x => !x.tmp).forEach(x => {
         ret += new Line4(x.c, x.p1, x.p2, x.p3, x.p4).toLDR();
-        });
+    });
 
     return ret;
 }
@@ -3092,7 +3092,7 @@ LDRPartType.prototype.toStudioFile = function(ldrLoader) {
   - 'ghost': 'Ghosted' parts will be shown by their lines only (no faces).
 */
 let MeshCollectorIdx = 0;
-let MeshCollector = function(opaqueObject, sixteenObject, transObject, outliner) {
+let MeshCollector = function (opaqueObject, sixteenObject, transObject, outliner) {
     this.opaqueObject = opaqueObject;
     this.sixteenObject = sixteenObject; // To be painted after anything opaque, as it might be trans.
     this.transObject = transObject; // To be painted last.
@@ -3110,42 +3110,42 @@ let MeshCollector = function(opaqueObject, sixteenObject, transObject, outliner)
     this.idx = MeshCollectorIdx++;
 }
 
-MeshCollector.prototype.addLines = function(color, mesh, part, conditional) {
-    this.lineMeshes.push({color:color, originalColor:color, mesh:mesh, part:part, conditional:conditional});
+MeshCollector.prototype.addLines = function (color, mesh, part, conditional) {
+    this.lineMeshes.push({ color: color, originalColor: color, mesh: mesh, part: part, conditional: conditional });
     this.opaqueObject.add(mesh);
 }
 
-MeshCollector.prototype.addHoverBox = () => {};
+MeshCollector.prototype.addHoverBox = () => { };
 
-MeshCollector.prototype.addMesh = function(color, mesh, part) {
+MeshCollector.prototype.addMesh = function (color, mesh, part) {
     this.addHoverBox(mesh, part);
     let parent;
-    if(color === 16) {
-	parent = this.sixteenObject;
+    if (color === 16) {
+        parent = this.sixteenObject;
     }
-    else if(Colors.isTrans(color)) {
-	parent = this.transObject;
+    else if (Colors.isTrans(color)) {
+        parent = this.transObject;
         let lum = Colors.getLuminance(color);
-        if(lum > 0) {
-            this.glowObjects.push({mesh:mesh, color:color});
+        if (lum > 0) {
+            this.glowObjects.push({ mesh: mesh, color: color });
         }
     }
     else {
-	parent = this.opaqueObject;
+        parent = this.opaqueObject;
     }
-    this.triangleMeshes.push({color:color, originalColor:color, mesh:mesh, part:part, parent:parent});
+    this.triangleMeshes.push({ color: color, originalColor: color, mesh: mesh, part: part, parent: parent });
     parent.add(mesh);
 }
 
-MeshCollector.prototype.getGlowObjects = function(map) {
-    if(Colors.canBeOld && this.old && Options.showOldColors === 3) {
+MeshCollector.prototype.getGlowObjects = function (map) {
+    if (Colors.canBeOld && this.old && Options.showOldColors === 3) {
         return; // Don't glow when old.
     }
 
     function add(obj) {
         let mesh = obj.mesh;
         let color = obj.color;
-        if(!map.hasOwnProperty(color)) {
+        if (!map.hasOwnProperty(color)) {
             map[color] = [];
         }
         map[color].push(mesh);
@@ -3153,31 +3153,31 @@ MeshCollector.prototype.getGlowObjects = function(map) {
     this.glowObjects.forEach(add);
 
     // Add sixteenObject if overwrittenColor has luminance:
-    if(this.overwrittenColor >= 0 && Colors.getLuminance(this.overwrittenColor) > 0) {
-        add({mesh:this.sixteenObject, color:this.overwrittenColor});
+    if (this.overwrittenColor >= 0 && Colors.getLuminance(this.overwrittenColor) > 0) {
+        add({ mesh: this.sixteenObject, color: this.overwrittenColor });
     }
 }
 
-let attachGlowPassesForObjects = function(map, w, h, scene, camera, composer) {
+let attachGlowPassesForObjects = function (map, w, h, scene, camera, composer) {
     // Build and attach passes:
     let any = false;
-    for(let color in map) {
-        if(!map.hasOwnProperty(color)) {
+    for (let color in map) {
+        if (!map.hasOwnProperty(color)) {
             continue;
         }
         any = true;
         let glowPass = new OutlinePass(new THREE.Vector2(w, h), scene, camera, map[color]);
         let lum = Colors.getLuminance(color);
-	if(Colors.canBeOld) {
+        if (Colors.canBeOld) {
             glowPass.edgeStrength = 0.25;
             glowPass.edgeThickness = 2.5;
-            glowPass.edgeGlow = 0.05*lum;
-	}
-	else {
+            glowPass.edgeGlow = 0.05 * lum;
+        }
+        else {
             glowPass.edgeStrength = 1.3;
             glowPass.edgeThickness = 3.0;
-            glowPass.edgeGlow = 0.2*lum;
-	}
+            glowPass.edgeGlow = 0.2 * lum;
+        }
         let edgeColor = Colors.int2Hex(Colors.getColorHex(color));
         glowPass.visibleEdgeColor.set(edgeColor);
         glowPass.hiddenEdgeColor.set('#000000');
@@ -3186,14 +3186,14 @@ let attachGlowPassesForObjects = function(map, w, h, scene, camera, composer) {
     return any;
 }
 
-MeshCollector.prototype.attachGlowPasses = function(w, h, scene, camera, composer) {
+MeshCollector.prototype.attachGlowPasses = function (w, h, scene, camera, composer) {
     let map = {};
     this.getGlowObjects(map);
 
     return attachGlowPassesForObjects(map, w, h, scene, camera, composer);
 }
 
-MeshCollector.prototype.removeAllMeshes = function() {
+MeshCollector.prototype.removeAllMeshes = function () {
     let self = this;
     this.lineMeshes.forEach(obj => self.opaqueObject.remove(obj.mesh));
     this.triangleMeshes.forEach(obj => obj.parent.remove(obj.mesh));
@@ -3203,7 +3203,7 @@ MeshCollector.prototype.removeAllMeshes = function() {
   Sets '.visible' on all meshes according to Options and 
   visibility of this meshCollector.
  */
-MeshCollector.prototype.updateMeshVisibility = function() {
+MeshCollector.prototype.updateMeshVisibility = function () {
     const v = this.visible;
 
     this.lineMeshes.forEach(obj => obj.mesh.visible = v);
@@ -3212,140 +3212,144 @@ MeshCollector.prototype.updateMeshVisibility = function() {
     this.triangleMeshes.forEach(obj => obj.mesh.visible = v && (old || !(Options.showEditor && obj.part && obj.part.original && obj.part.original.ghost))); // Do not show faces for ghosted parts.
 }
 
-MeshCollector.prototype.expandBoundingBoxByPoint = function(p) {
-    if(!this.boundingBox) {
-	this.boundingBox = new THREE.Box3();
+MeshCollector.prototype.expandBoundingBoxByPoint = function (p) {
+    if (!this.boundingBox) {
+        this.boundingBox = new THREE.Box3();
     }
     this.boundingBox.expandByPoint(p);
 }
 
-MeshCollector.prototype.expandBoundingBox = function(boundingBox, m) {
+MeshCollector.prototype.expandBoundingBox = function (boundingBox, m) {
     let b = new THREE.Box3();
     b.copy(boundingBox);
     b.applyMatrix4(m);
 
-    if(!this.boundingBox) {
-	this.boundingBox = b;
+    if (!this.boundingBox) {
+        this.boundingBox = b;
     }
     else {
-	this.boundingBox.expandByPoint(b.min);
-	this.boundingBox.expandByPoint(b.max);
+        this.boundingBox.expandByPoint(b.min);
+        this.boundingBox.expandByPoint(b.max);
     }
 }
 
-MeshCollector.prototype.setOldValue = function(old) {
-    if(!Colors.canBeOld) {
-	return;
+MeshCollector.prototype.setOldValue = function (old) {
+    if (!Colors.canBeOld) {
+        return;
     }
     let o = old && Options.showOldColors === 3;
-    for(let i = 0; i < this.lineMeshes.length; i++) {
-	this.lineMeshes[i].mesh.material.uniforms.old.value = o;
+    for (let i = 0; i < this.lineMeshes.length; i++) {
+        this.lineMeshes[i].mesh.material.uniforms.old.value = o;
     }
-    for(let i = 0; i < this.triangleMeshes.length; i++) {
+    for (let i = 0; i < this.triangleMeshes.length; i++) {
         this.triangleMeshes[i].mesh.material.uniforms.old.value = o;
     }
-    if(!old && this.outliner && !this.outliner.hasSelectedObject(this.idx)) {
+    if (!old && this.outliner && !this.outliner.hasSelectedObject(this.idx)) {
         let a = [];
-        for(let i = 0; i < this.triangleMeshes.length; i++) {
+        for (let i = 0; i < this.triangleMeshes.length; i++) {
             a.push(this.triangleMeshes[i].mesh);
         }
         this.outliner.addSelectedObject(this.idx, a);
     }
 }
 
-MeshCollector.prototype.colorLinesLDraw = function() {
+MeshCollector.prototype.colorLinesLDraw = function () {
     this.lineMeshes.forEach(mesh => {
         let m = mesh.mesh.material;
         m.uniforms.color.value = Colors.getColor4(mesh.color);
     });
 }
 
-MeshCollector.prototype.colorLinesHighContrast = function() {
+MeshCollector.prototype.colorLinesHighContrast = function () {
     this.lineMeshes.forEach(mesh => {
         let m = mesh.mesh.material;
         m.uniforms.color.value = Colors.getHighContrastColor4(mesh.color);
     });
 }
 
-MeshCollector.prototype.updateState = function(old) {
+MeshCollector.prototype.updateState = function (old) {
     this.old = old;
     this.lineContrast = Options.lineContrast;
     this.showOldColors = Options.showOldColors;
 }
 
-MeshCollector.prototype.update = function(old) {
+MeshCollector.prototype.update = function (old) {
     // Check if lines need to be recolored:
-    if(this.lineContrast !== Options.lineContrast) {
-	if(Options.lineContrast === 1) {
-	    this.colorLinesLDraw();
+    if (this.lineContrast !== Options.lineContrast) {
+        if (Options.lineContrast === 1) {
+            this.colorLinesLDraw();
         }
-	else {
-	    this.colorLinesHighContrast();
+        else {
+            this.colorLinesHighContrast();
         }
     }
     this.setOldValue(old);
     this.updateState(old);
 }
 
-MeshCollector.prototype.overwriteColor = function(color) {
-    if(this.overwrittenColor === color) {
+MeshCollector.prototype.overwriteColor = function (color) {
+    if (this.overwrittenColor === color)
         return;
-    }
 
     function handle(obj) {
-	if(obj.originalColor !== 24 && obj.originalColor !== 16) {
-	    return; // Not overwritable
-	}
-	let edge = obj.originalColor === 24;
-        let c = edge ? -1-color : color;
+        if (obj.originalColor !== 24 && obj.originalColor !== 16) {
+            return; // Not overwritable
+        }
+        let edge = obj.originalColor === 24;
+        let c = edge ? -1 - color : color;
 
-        let color4 = edge && Options.lineContrast === 0 ? Colors.getHighContrastColor4(c) : Colors.getColor4(c);
+        let color4 = (edge && Options.lineContrast === 0) ? Colors.getHighContrastColor4(c) : Colors.getColor4(c);
 
         const m = obj.mesh.material;
-
-	m.uniforms.color.value = color4;
         obj.color = c;
 
-	if(!edge) {
-	    let isTrans = Colors.isTrans(color);
-	    m.depthWrite = !isTrans; // Set depth write only for opaque materials.
-	    m.transparent = isTrans;
-	}
+        if (m.isMeshPhongMaterial || m.isMeshStandardMaterial) {
+            const builtMaterial = Colors.buildStandardMaterial(c);
+            obj.mesh.material = builtMaterial;
+        }
+        else {
+            m.uniforms.color.value = color4;
+            if (!edge) {
+                let isTrans = Colors.isTrans(color);
+                m.depthWrite = !isTrans; // Set depth write only for opaque materials.
+                m.transparent = isTrans;
+            }
+        }
     }
 
-    for(let i = 0; i < this.triangleMeshes.length; i++) {
-	handle(this.triangleMeshes[i]);
+    for (let i = 0; i < this.triangleMeshes.length; i++) {
+        handle(this.triangleMeshes[i]);
     }
-    for(let i = 0; i < this.lineMeshes.length; i++) {
-	handle(this.lineMeshes[i]);
+    for (let i = 0; i < this.lineMeshes.length; i++) {
+        handle(this.lineMeshes[i]);
     }
     this.overwrittenColor = color;
 }
 
-MeshCollector.prototype.draw = function(old = false) {
+MeshCollector.prototype.draw = function (old = false) {
     this.update(old);
     this.updateMeshVisibility();
 }
 
-MeshCollector.prototype.isVisible = function() {
+MeshCollector.prototype.isVisible = function () {
     return this.visible;
 }
 
 /*
   Update meshes and set own visibility indicator.
 */
-MeshCollector.prototype.setVisible = function(v) {
-    if(this.visible === v && this.old) { // If not old, ghosting might have changed.
-	return;
+MeshCollector.prototype.setVisible = function (v) {
+    if (this.visible === v && this.old) { // If not old, ghosting might have changed.
+        return;
     }
     this.visible = v;
     this.updateMeshVisibility();
 }
 
-MeshCollector.prototype.getGhostedParts = function() {
+MeshCollector.prototype.getGhostedParts = function () {
     let lineObjects = this.lineMeshes.filter(obj => obj.part && obj.part.original.ghost);
     let triangleObjects = this.triangleMeshes.filter(obj => obj.part && obj.part.original.ghost);
-    return [lineObjects,triangleObjects];
+    return [lineObjects, triangleObjects];
 }
 
-export { LDRLoader, LDRPartDescription, LDRStepRotation, LDRStep, LDRPartType, Line0, Line2, Line3, Line4, Line5, TexmapPlacement, TexmapPlacements, MeshCollectorIdx, MeshCollector }
+export { LDRLoader, LDRPartDescription, LDRStepRotation, LDRStep, LDRPartType, Line0, Line2, Line3, Line4, Line5, TexmapPlacement, TexmapPlacements, MeshCollectorIdx, MeshCollector, attachGlowPassesForObjects }

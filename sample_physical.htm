@@ -1,17 +1,11 @@
 <!DOCTYPE html>
 <html>
  <head>
-  <title>Sample Rendering with Physical Properties</title>
-  <link href="css/index.css" rel="stylesheet" type="text/css">
-  <style>
-    #canvas_holder{position:relative;top:0}
-    #loading_text{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;}
-    .dg.main{position:absolute;top:0;right:0;text-align:left;}
-  </style>
+  <title>Rendering with Physical Properties using js/Scene.js</title>
+  <link href="css/scene.css" rel="stylesheet" type="text/css">
   <meta name="viewport" content="width=device-width" />
  </head>
- <body>
-  <!-- three.js is used for rendering -->
+ <body style="margin: 0; padding: 0;">
   <script type="importmap">
     {
       "imports": {
@@ -21,86 +15,30 @@
     }
   </script>
 
-  <div id="canvas_holder">
-   <canvas id="canvas"></canvas>
-   <p id="loading_text">Loading...</p>
-  </div>
+  <div id="scene" style="width: 100%; height: 100vh;"></div>
 
-<script type="module">
+  <script type="module">
       'use strict';
 
-      import * as THREE from 'three'
-      import { LDRLoader } from './js/LDRLoader.js'
-      import { Studs } from './js/LDRStuds.js'
-      import { Colors } from './js/colors.js'
-      import { ENV } from './js/Scene.js'
+      import { Scene } from './js/Scene.js'
 
-      let startTime = new Date();
-      let color = 14;
-
-      // Test models:
       let model = 'models/corvette_full.mpd';
-      //let model = 'models/tnl.mpd'; // Has glow in the dark elements.
-      //let model = '6091.dat'; // Has overlap of line and conditional line causing trouble for the normal calculation.
-      //let model = '85080.dat'; // Has conditional lines partially overlapping with hard corners, also causing issues for normal calculation.
+      let color = 16; // Main color 16, causing color selection to be activated
+
+      // Test model:
 
       // Materials:
-      //let model = 'models/luminance.ldr';
-      //let model = 'models/chrome.ldr';
-      //let model = 'models/rubber.ldr';
-      //let model = 'models/speckle.ldr';
-      //let model = 'models/metal.ldr';
-      //let model = 'models/glitter.ldr';
-      //let model = 'models/pearlescent.ldr';
-      //let model = 'models/trans.ldr';
+      //model = 'models/luminance.ldr';
+      //model = 'models/chrome.ldr';
+      //model = 'models/rubber.ldr';
+      //model = 'models/speckle.ldr';
+      //model = 'models/metal.ldr';
+      //model = 'models/glitter.ldr';
+      //model = 'models/pearlescent.ldr';
+      //model = 'models/trans.ldr';
 
-      let canvas = document.getElementById('canvas');
-      let scene = new ENV.Scene(canvas, color);
-
-      let onWindowResize = () => scene.onChange(window.innerWidth, window.innerHeight);
-      window.addEventListener('resize', onWindowResize, false);
-
-      let ldrLoader; // Three.js loader for LDraw models
-      let animationID;
-      let onLoad = function() {
-        document.getElementById('loading_text').style.display = 'none';
-        console.log("Data loaded after " + (new Date()-startTime) + "ms.");
-
-        let taskList = [];
-        ldrLoader.generate(color, scene.mc, taskList);
-        console.log("Animation info constructed after " + (new Date()-startTime) + "ms.");
-
-        scene.build();
-        scene.buildFloor();
-        console.log("Scene built after " + (new Date()-startTime) + "ms.");
-
-        let taskListIdx = 0;
-        function animateConstruction() {
-          animationID = requestAnimationFrame(animateConstruction);
-          if(taskListIdx >= taskList.length) {
-            //scene.mc.updateMeshVisibility(); // Hide lines
-            Colors.loadTextures(() => scene.render()); // Ensure that we repaint when textures are loaded.
-            cancelAnimationFrame(animationID);
-            console.log("Model built after " + (new Date()-startTime) + "ms.");
-            onWindowResize(); // Render
-            return; // Done.
-          }
-
-          let animationStartTime = new Date();
-          while((new Date()-animationStartTime) < 20 && taskListIdx < taskList.length) {
-            taskList[taskListIdx++]();
-          }
-
-          scene.repositionFloor(0.001); // Ensure the floor is placed just below the model - in case it has increased in size since previous frame.
-        }
-        onWindowResize(); // Render
-        animateConstruction();
-      }
-
-      Studs.makeGenerators('', 0, 2); // 0 for lines is ignored. 2 for logo on texture.
-
-      ldrLoader = new LDRLoader(onLoad, null, {physicalRenderingAge:20});
-      ldrLoader.load(model);
+      const scene = new Scene(document.getElementById('scene'), model, color, {physicalRenderingAge:20});
+      scene.init();
   </script>
  </body>
 </html>

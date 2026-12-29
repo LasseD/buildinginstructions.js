@@ -1,6 +1,12 @@
+#color_button_holder {
+  display: inline-block;
+  border-radius: 100%;
+  padding: 0.2vw;
+}
 #color_button {
   display: none;
 }
+
 #color_picker_holder {
   position: absolute;
 }
@@ -44,3 +50,45 @@
   cursor: pointer;
 }
 
+/* Color picker background */
+#color_picker_background {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  z-index: 1000;
+}
+#color_picker_background.color-picker-overlay {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+#color_picker_background.color-picker-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  #color_picker_background.color-picker-overlay {
+    transition: none;
+  }
+}
+#color_picker_background .color_container {
+  display: inline-block;
+  text-align: center;
+  line-height: 8vw;
+  font-weight: bold;
+  border: none;
+  padding: 0.2vw;
+  margin: 0.3vw;
+  cursor: pointer;
+  font-size: 4vw;
+  border-radius: 100%;
+}
+#color_picker_background .color_ele {
+  display: block;
+  min-width: 8vw;
+  height: 8vw;
+  border-radius: 20vw;
+}

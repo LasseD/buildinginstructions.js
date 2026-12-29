@@ -1,0 +1,58 @@
+@import url("color_picker.css");
+
+#scene_top_buttons_holder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    text-align: right;
+}
+
+/* Color picker button */
+#color_picker_button {
+  display: inline-block;
+  margin: 1vh;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 100%;
+  min-width: 5vh;
+  height: 5vh;
+  text-align: center;
+  line-height: 5vh;
+  font-size: 4vh;
+}
+#color_picker_button svg {
+  width: 5vh;
+  height: 5vh;
+}
+
+/* Color picker background */
+#color_picker_background {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  z-index: 1000;
+}
+#color_picker_background .color_container {
+  display: inline-block;
+  text-align: center;
+  line-height: 8vw;
+  font-weight: bold;
+  border: none;
+  padding: 0.2vw;
+  margin: 0.3vw;
+  cursor: pointer;
+  font-size: 4vw;
+  border-radius: 100%;
+}
+#color_picker_background .color_ele {
+  display: block;
+  min-width: 8vw;
+  height: 8vw;
+  border-radius: 20vw;
+}

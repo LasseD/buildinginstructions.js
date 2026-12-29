@@ -1,35 +1,38 @@
 'use strict';
 
+import * as THREE from 'three'
+import { Colors } from './colors.js'
+
 /**
  * @author Lasse Deleuran | c-mt.dk and brickhub.org
  * LDR Specification: http://www.ldraw.org/documentation/ldraw-org-file-format-standards.html
  *
- * The color picker makes it easy to enable LDraw color selection in the web app,
- * and for users to pick a color.
+ * The color picker allows the user to select an LDraw color.
  */
-LDR.ColorPicker = function(onColorSelected, showOnlyAbsColors = false) {
+let ColorPicker = function (onColorSelected, showOnlyAbsColors = false) {
     let self = this;
     this.onColorSelected = onColorSelected;
 
     // Create color picker HTML elements:
-    const colorPickerEle = document.getElementById('color_picker_holder');
-
-    this.decorateEle = function(colorEle, color, i) {
-        colorEle.style.backgroundColor = LDR.Colors.int2Hex(color.value);
-        const contrastVector = LDR.Colors.getHighContrastColor4(i);
-        const contrastColor = new THREE.Color(contrastVector.x, contrastVector.y, contrastVector.z);
-        colorEle.style.color = '#' + contrastColor.getHexString();
-        colorEle.innerHTML = i;
-	colorEle.parentNode.style.backgroundColor = LDR.Colors.int2Hex(color.edge);
-    }
+    this.colorPickerBackground = document.createElement('div');
+    this.colorPickerBackground.id = 'color_picker_background';
+    this.colorPickerBackground.classList.add('color-picker-overlay');
+    this.colorPickerBackground.addEventListener('transitionend', event => {
+        if (event.target === this.colorPickerBackground && event.propertyName === 'opacity' &&
+            !this.colorPickerBackground.classList.contains('is-visible') &&
+            getComputedStyle(this.colorPickerBackground).opacity === '0') {
+            this.colorPickerBackground.style.display = 'none';
+        }
+    });
+    document.body.appendChild(this.colorPickerBackground);
 
     function addColorElement(color, i) {
-        if(showOnlyAbsColors) { // No special materials - only ABS and normal trans:
-	    if(i === 16 ||
-	       i === 24 ||
-	       !color.hasOwnProperty('edge') ||
-	       color.hasOwnProperty('material') ||
-	       color.hasOwnProperty('luminance')) {
+        if (showOnlyAbsColors) { // No special materials - only ABS and normal trans:
+            if (i === 16 ||
+                i === 24 ||
+                !color.hasOwnProperty('edge') ||
+                color.hasOwnProperty('material') ||
+                color.hasOwnProperty('luminance')) {
                 return;
             }
         }
@@ -37,8 +40,8 @@ LDR.ColorPicker = function(onColorSelected, showOnlyAbsColors = false) {
         let colorContainer = document.createElement('span');
         colorContainer.setAttribute('class', 'color_container');
         colorContainer.setAttribute('background-color', '#ffffff');
-        colorPickerEle.append(colorContainer);
-        
+        self.colorPickerBackground.append(colorContainer);
+
         let colorEle = document.createElement('span');
         colorEle.setAttribute('class', 'color_ele');
         colorContainer.append(colorEle);
@@ -46,22 +49,54 @@ LDR.ColorPicker = function(onColorSelected, showOnlyAbsColors = false) {
         self.decorateEle(colorEle, color, i);
 
         colorEle.c = i;
-        colorEle.addEventListener('click', function(event){
-                event.preventDefault();
-                event.stopPropagation();
-                $("#color_picker_background, #color_picker_holder").hide();
-                onColorSelected(this.c);
-            }, false);
+        colorEle.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            self.hideColorPicker();
+            onColorSelected(colorEle.c);
+        }, false);
     }
-    LDR.Colors.forEach(addColorElement);
+    Colors.forEach(addColorElement);
 }
 
-LDR.ColorPicker.prototype.createButton = function() {
-    let button = document.createElement('div');
+ColorPicker.prototype.decorateEle = function (colorEle, color, i) {
+    colorEle.style.backgroundColor = Colors.int2Hex(color.value);
+    let contrastVector = Colors.getHighContrastColor4(i);
+    let contrastColor = new THREE.Color(contrastVector.x, contrastVector.y, contrastVector.z);
+    colorEle.style.color = '#' + contrastColor.getHexString();
+    colorEle.innerHTML = i;
+
+    // Tooltip for color information:
+    colorEle.title = `${i}`;
+    if (color.hasOwnProperty('name')) {
+        const nameWithSpaces = color.name.replace(/_/g, ' ');
+        colorEle.title += `\n${nameWithSpaces}`;
+        if (nameWithSpaces !== color.name)
+            colorEle.title += `\n(${color.name})`;
+    }
+}
+
+ColorPicker.prototype.showColorPicker = function () {
+    if (getComputedStyle(this.colorPickerBackground).display === 'none') {
+        this.colorPickerBackground.style.display = 'block';
+        getComputedStyle(this.colorPickerBackground).opacity; // Resolve the initial opacity before transitioning.
+    }
+    this.colorPickerBackground.classList.add('is-visible');
+}
+
+ColorPicker.prototype.hideColorPicker = function () {
+    this.colorPickerBackground.classList.remove('is-visible');
+    if (getComputedStyle(this.colorPickerBackground).opacity === '0')
+        this.colorPickerBackground.style.display = 'none';
+}
+
+ColorPicker.prototype.createButton = function () {
+    let self = this;
+    let button = document.createElement('span');
     button.id = 'color_picker_button';
     button.setAttribute('class', 'editor_button');
 
-    button.addEventListener('click', () => $("#color_picker_background, #color_picker_holder").fadeIn(250));
+    button.addEventListener('click', () => self.showColorPicker());
 
     // Icon:
     button.innerHTML = `
@@ -81,3 +116,5 @@ LDR.ColorPicker.prototype.createButton = function() {
 
     return button;
 }
+
+export { ColorPicker }

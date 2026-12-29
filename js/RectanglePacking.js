@@ -159,3 +159,5 @@ Algorithm.PackPlis = function(fillHeight, maxWidth, maxHeight, plis, textHeight)
     }
     return [w, h];
 }
+
+export { Algorithm };

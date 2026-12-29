@@ -1,169 +1,148 @@
 <!DOCTYPE html>
 <html lang="en-us">
-  <head>
-    <meta charset="utf-8" />
-    <title>Sample Building Instructions</title>
-    <link href="css/instructions.css" rel="stylesheet" type="text/css" />
-    <link href="css/preview.css" rel="stylesheet" type="text/css" />
-    <link href="css/buttons.css" rel="stylesheet" type="text/css" />
-    <link href="css/options.css" rel="stylesheet" type="text/css" />
-    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-  </head>
-  <body onLoad="main()">
-    <script src="js/jquery.min.js"></script>
-    <script src="js/three.min.js"></script>
-    <script src="js/OrbitControls.js"></script>
-    <script src="js/CopyShader.js"></script>
-    <script src="js/Pass.js"></script>
-    <script src="js/OutlinePass.js"></script>
-    <script src="js/ShaderPass.js"></script>
-    <script src="js/FXAAShader.js"></script>
-    <script src="js/RenderPass.js"></script>
-    <script src="js/MaskPass.js"></script>
-    <script src="js/EffectComposer.js"></script>
-    <script src="js/colors.js"></script>
-    <script src="js/LDRShaders.js"></script>    
-    <script src="js/LDRColorMaterials.js"></script>
-    <script src="js/pli.js"></script>
-    <script src="js/LDRSVG.js"></script>
-    <script src="js/LDROptions.js"></script>
-    <script src="js/ClientStorage.js"></script>
-    <script src="js/LDRGeometries.js"></script>
-    <script src="js/LDRLoader.js"></script>
-    <script src="js/LDRStepHandler.js"></script>
-    <script src="js/RectanglePacking.js"></script>
-    <script src="js/LDRPLIBuilder.js"></script>
-    <script src="js/LDRPLIPreview.js"></script>
-    <script src="js/LDRButtons.js"></script>
-    <script src="js/LDRMeasurer.js"></script>
-    <script src="js/LDRColorPicker.js"></script>
-    <script src="js/LDRStepEditor.js"></script>
-    <script src="js/LDRGenerator.js"></script>
-    <script src="js/LDRStuds.js"></script>
-    <script src="js/LDRAssemblies.js"></script>
-    <script src="js/LDRInstructionsManager.js"></script>
-    <script src="js/LDCadGenerator.js"></script>
 
-    <div id="main_canvas_holder">
-     <canvas id="main_canvas"></canvas>
-     <div id="instructions_decorations">
+<head>
+  <meta charset="utf-8" />
+  <title>Building Instructions</title>
+  <link href="css/instructions.css" rel="stylesheet" type="text/css" />
+  <link href="css/preview.css" rel="stylesheet" type="text/css" />
+  <link href="css/buttons.css" rel="stylesheet" type="text/css" />
+  <link href="css/options.css" rel="stylesheet" type="text/css" />
+  <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+</head>
+
+<body>
+  <div id="main_canvas_holder">
+    <canvas id="main_canvas"></canvas>
+    <div id="instructions_decorations">
       <span id="empty_step">EMPTY STEP</span>
       <canvas id="pli"></canvas>
       <div id="pli_drag_horizontal">
-	<div id="pli_icon_right"><svg viewbox="-10,-10,20,20">
-	  <path d="M 9 6, 9 9, -9 9, -9 -9, 9 -9, 9 -6" />
-	  <line x1="0" y1="0" x2="9" y2="0" />
-	  <line x1="9" y1="0" x2="5" y2="5" />
-	  <line x1="9" y1="0" x2="5" y2="-5" />
-	</svg></div>
-	<div id="pli_icon_left"><svg viewbox="-10,-10,20,20">
-	  <path d="M -9 6, -9 9, 9 9, 9 -9, -9 -9, -9 -6" />
-	  <line x1="0" y1="0" x2="-9" y2="0" />
-	  <line x1="-9" y1="0" x2="-5" y2="5" />
-	  <line x1="-9" y1="0" x2="-5" y2="-5" />
-	</svg></div>
+        <div id="pli_icon_right"><svg viewbox="-10,-10,20,20">
+            <path d="M 9 6, 9 9, -9 9, -9 -9, 9 -9, 9 -6" />
+            <line x1="0" y1="0" x2="9" y2="0" />
+            <line x1="9" y1="0" x2="5" y2="5" />
+            <line x1="9" y1="0" x2="5" y2="-5" />
+          </svg></div>
+        <div id="pli_icon_left"><svg viewbox="-10,-10,20,20">
+            <path d="M -9 6, -9 9, 9 9, 9 -9, -9 -9, -9 -6" />
+            <line x1="0" y1="0" x2="-9" y2="0" />
+            <line x1="-9" y1="0" x2="-5" y2="5" />
+            <line x1="-9" y1="0" x2="-5" y2="-5" />
+          </svg></div>
       </div>
       <div id="pli_drag_vertical">
-	<div id="pli_icon_down"><svg viewbox="-10,-10,20,20">
-	  <path d="M 6 9, 9 9, 9 -9, -9 -9, -9 9, -6 9" />
-	  <line x1="0" y1="0" x2="0" y2="9" />
-	  <line x1="0" y1="9" x2="5" y2="5" />
-	  <line x1="0" y1="9" x2="-5" y2="5" />
-	</svg></div>
-	<div id="pli_icon_up"><svg viewbox="-10,-10,20,20">
-	  <path d="M 6 -9, 9 -9, 9 9, -9 9, -9 -9, -6 -9" />
-	  <line x1="0" y1="0" x2="0" y2="-9" />
-	  <line x1="0" y1="-9" x2="5" y2="-5" />
-	  <line x1="0" y1="-9" x2="-5" y2="-5" />
-	</svg></div>
+        <div id="pli_icon_down"><svg viewbox="-10,-10,20,20">
+            <path d="M 6 9, 9 9, 9 -9, -9 -9, -9 9, -6 9" />
+            <line x1="0" y1="0" x2="0" y2="9" />
+            <line x1="0" y1="9" x2="5" y2="5" />
+            <line x1="0" y1="9" x2="-5" y2="5" />
+          </svg></div>
+        <div id="pli_icon_up"><svg viewbox="-10,-10,20,20">
+            <path d="M 6 -9, 9 -9, 9 9, -9 9, -9 -9, -6 -9" />
+            <line x1="0" y1="0" x2="0" y2="-9" />
+            <line x1="0" y1="-9" x2="5" y2="-5" />
+            <line x1="0" y1="-9" x2="-5" y2="-5" />
+          </svg></div>
       </div>
       <span class="decoration_holder">
-       <div id="multiplier">x1</div>
+        <div id="multiplier">x1</div>
       </span>
       <span class="decoration_holder">
-       <div id="rotator">
-         <svg viewbox="-52,-52,104,104" fill="none" stroke="black" stroke-width="12">
-          <g id="full_arrow">
-           <path id="half_arrow" d="M 25,-14 40,-10 48,-23 M 40,-10 C 30,-50 -30,-50 -40,-10 M 40,-10 Z" />
-           <g transform="scale(-1 -1)">
-            <use xlink:href="#half_arrow"/>
-           </g>
-          </g>
-          <animateTransform 
-           xlink:href="#full_arrow"
-           attributeName="transform" 
-           attributeType="XML"
-           id="rotator_animation"
-           type="rotate"
-           from="0 0 0"
-           to="180 0 0"
-           dur="0.4s"
-           begin="0"
-           repeatCount="1"
-           fill="freeze" />
-         </svg>
-       </div>
-      </span>
-     </div>
-    </div>
-    <div id="pli_preview_section">
-        <div id="preview_background" class="background" onclick="manager.hidePliPreview();"></div>
-        <div id="preview_holder" class="holder">
-          <div id="preview_parent"><canvas id="secondary_canvas"></canvas></div>
-	  <div id="preview_info">
-	    <span class="preview_info_line">
-	     <span id="preview_info_name">PART NAME</span>
-	     <a id="preview_info_bh_link" href="" target="_blank">Go to part</a>
-	     or
-	     <a id="preview_info_bl_link" href="" target="_blank">See on BrickLink</a>
-            </span>
-	    <span class="preview_info_line">LDraw color: <div id="preview_info_color_ldraw">LDR COLOR</div></span>
-	    <span class="preview_info_line">LEGO/LDD color: <div id="preview_info_color_lego">LDD COLOR</div></span>
-            <span class="preview_info_line">Bricklink: <div id="preview_info_id_bricklink">ID</div> in color <div id="preview_info_color_bricklink">COLOR</div></span>
-	  </div>
+        <div id="rotator">
+          <svg viewbox="-52,-52,104,104" fill="none" stroke="black" stroke-width="12">
+            <g id="full_arrow">
+              <path id="half_arrow" d="M 25,-14 40,-10 48,-23 M 40,-10 C 30,-50 -30,-50 -40,-10 M 40,-10 Z" />
+              <g transform="scale(-1 -1)">
+                <use xlink:href="#half_arrow" />
+              </g>
+            </g>
+            <animateTransform xlink:href="#full_arrow" attributeName="transform" attributeType="XML"
+              id="rotator_animation" type="rotate" from="0 0 0" to="180 0 0" dur="0.4s" begin="0" repeatCount="1"
+              fill="freeze" />
+          </svg>
         </div>
+      </span>
     </div>
-    <div id="done_section">
-        <div id="done_background" onclick="manager.hideDone();"></div>
-        <div id="done_holder" class="holder"></div>
+  </div>
+  <div id="pli_preview_section">
+    <div id="preview_background" class="background" onclick="manager.hidePliPreview();"></div>
+    <div id="preview_holder" class="holder">
+      <div id="preview_parent"><canvas id="secondary_canvas"></canvas></div>
+      <div id="preview_info">
+        <span class="preview_info_line">
+          <span id="preview_info_name">PART NAME</span>
+          <a id="preview_info_bh_link" href="" target="_blank">Go to part</a>
+          or
+          <a id="preview_info_bl_link" href="" target="_blank">See on BrickLink</a>
+        </span>
+        <span class="preview_info_line">LDraw color: <div id="preview_info_color_ldraw">LDR COLOR</div></span>
+        <span class="preview_info_line">LEGO/LDD color: <div id="preview_info_color_lego">LDD COLOR</div></span>
+        <span class="preview_info_line">Bricklink: <div id="preview_info_id_bricklink">ID</div> in color <div
+            id="preview_info_color_bricklink">COLOR</div></span>
+      </div>
     </div>
-    <div id="color_picker">
-        <div id="color_picker_background" class="background" onclick="$('#color_picker').hide();"></div>
-        <div id="color_picker_holder" class="holder"></div>
-    </div>
-    <div id="green">
-      <div id="editor"></div>
-    </div>
-    <div id="options" /></div>
-    <script>
-      var model = 'models/corvette_full.mpd';
+  </div>
+  <div id="done_section">
+    <div id="done_background" onclick="manager.hideDone();"></div>
+    <div id="done_holder" class="holder"></div>
+  </div>
+  <div id="color_picker">
+    <div id="color_picker_background" class="background" onclick="$('#color_picker').hide();"></div>
+    <div id="color_picker_holder" class="holder"></div>
+  </div>
+  <div id="green">
+    <div id="editor"></div>
+  </div>
+  <div id="options" />
+  </div>
 
-      const baseURL = 'sample_instructions.htm?step='; // Change this line so it fits the page that renders instructions for you (probably not 'sample_instructions.htm')
-      var manager;
-
-      function main() {
-          let options = {
-              canEdit: false, // Show editor options
-              buildAssemblies: true, // Assemble parts, such as minifig torsos and legs
-              key: model,
-              adPeek: 0, // Show a bar below to contain editor options - set to roughly 120 if canEdit is set to true
-              setUpOptions: true, // Show options below and gears in top.
-              showNumberOfSteps: true,
-              pliMaxWidthPercentage: 30, // The maximum width of the PLI box in percentage of the screen width when the PLI box is shown on the left side.
-              pliMaxHeightPercentage: 30, // The maximum height of the PLI box in percentage of the screen height when the PLI box is shown on top.
-              timestamp: '1970-01-01 00:00:00', // Ensure that model can be retrieved from InstancedDB
-              cleanUpPrimitivesAndSubParts: true
-          };
-
-          // Get the requested step from the query parameters:
-          let step = 1;
-          let stepFromUrl = location.search.substr(1).split('&').map(x => x.split('=')).find(x => x[0] === 'step');
-          if(stepFromUrl) {
-              step = stepFromUrl[1];
-          }
-          
-          manager = new LDR.InstructionsManager(model, '#', 14, null, ()=>{}, baseURL, step, options);
-      };
+  <!-- three.js is used for rendering -->
+  <script type="importmap">
+      {
+        "imports": {
+            "three": "https://threejs.org/build/three.module.js",
+            "three/addons/": "https://threejs.org/examples/jsm/"
+        }
+      }
     </script>
-  </body>
+
+  <script type="module">
+    'use strict';
+
+    import * as THREE from 'three'
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+
+    import { InstructionsManager } from './js/LDRInstructionsManager.js'
+
+    const model = 'models/corvette_full.mpd';
+    const color = 14;
+
+    const baseURL = 'sample_instructions.htm?step='; // Change this line so it fits the page that renders instructions for you
+    var manager;
+
+    // Get the requested step from the query parameters:
+    let step = 1;
+    const stepFromUrl = location.search.substr(1).split('&').map(x => x.split('=')).find(x => x[0] === 'step');
+    if (stepFromUrl) {
+      step = stepFromUrl[1];
+    }
+
+    const options = {
+      canEdit: false, // Show editor options
+      key: model, // Key in ClientStorage.js
+      showNumberOfSteps: true,
+      antialias: false,
+      pliMaxWidthPercentage: 30, // The maximum width of the PLI box in percentage of the screen width when the PLI box is shown on the left side.
+      pliMaxHeightPercentage: 30, // The maximum height of the PLI box in percentage of the screen height when the PLI box is shown on top.
+      animateUIElements: true,
+      timestamp: '1970-01-01 00:00:00', // Ensure that model can be retrieved from InstancedDB if no later version is available. Used by ClientStorage.js
+      cleanUpPrimitivesAndSubParts: true,
+      step: step
+    };
+
+    manager = new InstructionsManager(model, '#', color, null, () => { }, baseURL, step, options);
+  </script>
+</body>
+
 </html>

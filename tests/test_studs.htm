@@ -1,32 +1,24 @@
 <!DOCTYPE html>
 <html>
  <head>
-  <link href="../css/index.css" rel="stylesheet" type="text/css">
-  <link href="../css/preview.css" rel="stylesheet" type="text/css">
+  <link href="../css/scene.css" rel="stylesheet" type="text/css">
   <meta name="viewport" content="width=device-width" />
  </head>
  <body>
-  <div id="canvas_holder" style="position:relative;top:0">
-   <canvas id="canvas"></canvas>
-  </div>
-  <script src="../js/jquery.min.js"></script>
-  <script src="../js/three.min.js"></script>
-  <script src="../js/OrbitControls.js"></script>
-  <script src="../js/CopyShader.js"></script>
-  <script src="../js/Pass.js"></script>
-  <script src="../js/OutlinePass.js"></script>
-  <script src="../js/ShaderPass.js"></script>
-  <script src="../js/RenderPass.js"></script>
-  <script src="../js/MaskPass.js"></script>
-  <script src="../js/EffectComposer.js"></script>
-  <script src="../js/colors.js"></script>
-  <script src="../js/Scene.js"></script>    
-  <script src="../js/LDRGenerator.js"></script>
-  <script src="../js/LDRColorMaterials.js"></script>
-  <script src="../js/LDRGeometries.js"></script>
-  <script src="../js/LDRLoader.js"></script>
-  <script src="../js/LDRStuds.js"></script>
-  <script>
+  <div id="canvas_holder" style="width:100%;height:100vh"></div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://threejs.org/build/three.module.js",
+        "three/addons/": "https://threejs.org/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+      import { Scene } from '../js/Scene.js';
+      import { Colors } from '../js/LDRColorMaterials.js';
+      import { Generator } from '../js/LDRGenerator.js';
+
       //let model = '4755.dat'; // El
       //let model = 'stugp01-1x2.dat'; // p01
       //let model = '6541.dat'; // 2
@@ -36,53 +28,13 @@
       //let model = '92947.dat'; // 15
       //let model = 's/6042s01.dat'; // 17
 
-      let canvas = document.getElementById('canvas');
-      let scene = new ENV.Scene(canvas);
+      let idToUrl = id => ['../ldraw_parts/' + id, '../ldraw_unofficial/' + id];
+      Colors.envMapPrefix = '../textures/cube/';
+      Colors.textureMaterialPrefix = '../textures/materials/';
+      Generator.enabled = true;
 
-      let onWindowResize = () => scene.onChange(window.innerWidth, window.innerHeight);
-
-      let ldrLoader; // Three.js loader for LDraw models
-      let onLoad = function() {
-        let inv = new THREE.Matrix3(); inv.set(1,0,0, 0,-1,0, 0,0,-1); // Invert Y, and Z-axis for LDraw
-
-        ldrLoader.getMainModel().generateThreePart(ldrLoader, 15, new THREE.Vector3(), inv, true, false, scene.mc);
-        scene.buildOMRScene();
-
-        onWindowResize();
-
-        scene.mc.updateMeshVisibility(); // Hide lines
-        setTimeout(() => LDR.Colors.loadTextures(() => scene.render()), 200);
-        scene.repositionFloor(0.001);
-        scene.render();
-      }
-
-      let idToUrl = id => ['../ldraw_parts/' + id, '../ldraw_parts/' + id];
-      LDR.Colors.envMapPrefix = '../textures/cube/';
-      LDR.Colors.textureMaterialPrefix = '../textures/materials/';
-
-      let storage;
-      LDR.Studs.makeGenerators('', 0, 2);
-      storage = {
-        retrievePartsFromStorage: (loader, toBeFetched, onDone) => {
-          let retrieved = [];
-          function attemptGeneratorFirst(id) {
-            let pt = LDR.Generator.make(id);
-            if(pt) {
-              loader.partTypes[id] = pt;
-              pt.steps.forEach(step => step.subModels.forEach(sm => attemptGeneratorFirst(sm.ID)));
-              retrieved.push(id);
-            }
-            else {
-              loader.load(id);
-            }
-          }
-          toBeFetched.forEach(attemptGeneratorFirst);
-          onDone(retrieved);
-        }
-      };
-
-      ldrLoader = new THREE.LDRLoader(onLoad, storage, {idToUrl:idToUrl, physicalRenderingAge:20});
-      ldrLoader.load(model);
+      let scene = new Scene(document.getElementById('canvas_holder'), model, 15, {idToUrl:idToUrl, physicalRenderingAge:20});
+      scene.init();
   </script>
  </body>
 </html>

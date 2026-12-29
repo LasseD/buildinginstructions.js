@@ -5,7 +5,7 @@ import { Options } from './LDROptions.js'
 
 let Buttons = function(actions, element, addTopButtons, homeLink, mainImage, options) {
     if(!options)
-        throw new Error("Options must be provided for Buttons");
+        throw new Error("Options must be provided for Buttons(actions, element, addTopButtons, homeLink, mainImage, options)");
 
     let self = this;
     // Add buttons to element:
@@ -105,7 +105,9 @@ Buttons.prototype.addTopButtonElements = function(actions, element, homeLink, ma
     if(options.canTopNavigate) {
         this.backButton.setAttribute('class', 'top_button');
         this.topButtons.appendChild(this.backButton);
+    }
 
+    if(options.canTopNavigate || options.showNumberOfSteps) {
         this.stepToButton = this.createDiv('stepToContainer');
         this.stepToButton.appendChild(this.makeStepTo());
         this.topButtons.appendChild(this.stepToButton);
@@ -244,6 +246,8 @@ Buttons.prototype.atAnyOtherStep = function() {
     }
 }
 Buttons.prototype.setShownStep = function(step) {
+    if(!this.stepInput)
+        throw new Error("Internal error: Step input field missing");
     this.stepInput.value = "" + step;
 }
 

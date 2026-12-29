@@ -6,25 +6,23 @@
   <meta name="viewport" content="width=device-width" />
  </head>
  <body>
-  <script src="../js/jquery.min.js"></script>
-  <script src="../js/three.min.js"></script>
-  <script src="../js/OrbitControls.js"></script>
-  <script src="../js/CopyShader.js"></script>
-  <script src="../js/Pass.js"></script>
-  <script src="../js/OutlinePass.js"></script>
-  <script src="../js/ShaderPass.js"></script>
-  <script src="../js/RenderPass.js"></script>
-  <script src="../js/MaskPass.js"></script>
-  <script src="../js/EffectComposer.js"></script>
-  <script src="../js/colors.js"></script>
-  <script src="../js/Scene.js"></script>    
-  <script src="../js/LDRShaders.js"></script>
-  <script src="../js/LDRGenerator.js"></script>
-  <script src="../js/LDRColorMaterials.js"></script>
-  <script src="../js/LDRGeometries.js"></script>
-  <script src="../js/LDRLoader.js"></script>
-  <script src="../js/LDRStuds.js"></script>
-  <script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://threejs.org/build/three.module.js",
+        "three/addons/": "https://threejs.org/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+      import { LDRLoader, MeshCollector } from '../js/LDRLoader.js';
+      import { Generator } from '../js/LDRGenerator.js';
+      import { Studs } from '../js/LDRStuds.js';
+
       //let model = '4755.dat'; // El
       //let model = 'stugp01-1x2.dat'; // p01
       //let model = '6541.dat'; // 2
@@ -43,12 +41,12 @@
       let scene = new THREE.Scene();
       scene.background = new THREE.Color(0xFFFFFF);
 
-      let baseObject = new THREE.Group(), opaqueObject = new THREE.Group(), sixteenObject = new THREE.Group(); transObject = new THREE.Group();
+      let baseObject = new THREE.Group(), opaqueObject = new THREE.Group(), sixteenObject = new THREE.Group(), transObject = new THREE.Group();
       baseObject.add(opaqueObject); // Draw non-trans before trans.
       baseObject.add(sixteenObject);
       baseObject.add(transObject);
       scene.add(baseObject);
-      let mc = new LDR.MeshCollector(opaqueObject, sixteenObject, transObject);
+      let mc = new MeshCollector(opaqueObject, sixteenObject, transObject);
 
       // Set up renderer:
       let composer, storage;
@@ -75,8 +73,8 @@
 
         renderer.setSize(w, h);
 
-        composer = new THREE.EffectComposer(renderer);
-        composer.addPass(new THREE.RenderPass(scene, camera));
+        composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
         if(!mc.attachGlowPasses(w, h, scene, camera, composer)) {
           composer = false; // Nothing glows - just render directly.
         }
@@ -84,7 +82,7 @@
       }
 
       // React to user input:
-      let controls = new THREE.OrbitControls(camera, renderer.domElement);
+      let controls = new OrbitControls(camera, renderer.domElement);
       controls.addEventListener('change', render);
       window.addEventListener('resize', onWindowResize, false);
 
@@ -105,8 +103,15 @@
         onWindowResize();
       }
 
-      LDR.Studs.makeGenerators('', 0, 1);
-      ldrLoader = new THREE.LDRLoader(onLoad, null, {idToUrl:idToUrl, cleanUpPrimitivesAndSubParts:false});
+      Generator.enabled = true;
+      Studs.makeGenerators('', 0, 1);
+      ['stud6.dat', 'stud17.dat', 'stud17a.dat'].forEach(id => {
+        let part = Generator.make(id);
+        if(!part || part.steps.some(step => step.subModels.some(sm => sm.ID.endsWith('.dat.dat')))) {
+          throw new Error('Invalid generated stud: ' + id);
+        }
+      });
+      ldrLoader = new LDRLoader(onLoad, null, {idToUrl:idToUrl, cleanUpPrimitivesAndSubParts:false});
       ldrLoader.load(model);
  </script>
  </body>

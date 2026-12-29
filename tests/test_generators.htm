@@ -1,492 +1,500 @@
 <!DOCTYPE html>
 <html>
-  <body>
-    <h3 id="title">Checking generated part types from file prim.txt (created using "ls -R ../official/p/ > prim.txt")</h3>
-    <script src="../js/jquery.min.js"></script>
-    <script src="../js/three.min.js"></script>
-    <script src="../js/colors.js"></script>
-    <script src="../js/LDRLoader.js"></script>
-    <script src="../js/LDRGenerator.js"></script>
+
+<body>
+    <h3 id="title">Checking generated part types from file prim.txt (created using "ls -R ../official/p/ > prim.txt")
+    </h3>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://threejs.org/build/three.module.js",
+                "three/addons/": "https://threejs.org/examples/jsm/"
+            }
+        }
+    </script>
     <style>
-      span {
-          padding: 0.2em;
-          margin: 0.1em;
-          display: inline-block;
-      }
-      span.passed {
-          background-color: #7F7;
-      }
-      span.skipped {
-          background-color: #AAA;
-      }
+        span {
+            padding: 0.2em;
+            margin: 0.1em;
+            display: inline-block;
+        }
+
+        span.passed {
+            background-color: #7F7;
+        }
+
+        span.skipped {
+            background-color: #AAA;
+        }
     </style>
-    <script>
-      /*
-        As of LDraw Parts Update 2020-02 there are:
-        - 1125 Normal primitives
-        -  589 Hi-res primitives
-        - 1714 Total
-        Ignoring 91 Lo-res primitives as they are not currently being used in normal parts.
-       */
-      function idToUrl(id) {
-        return ['../official/p/' + id.replace('#', '%23'), // Ensure box3#8p.dat works
-           '../official/parts/' + id,
-           '../official/parts/s/' + id,
-           '../unofficial/p/' + id,
-           '../unofficial/parts/' + id,
-           '../unofficial/parts/s/' + id
-          ];
-      }
-      function cmp(a, b, name) {
-          if(a[name] === b[name]) {
-              return true;
-          }
-          return "Mismatch on " + name + ". Found '" + a[name] + "'. Generated '" + b[name] + "'";
-      }
-      function cmpMany(a, b, names) {
-          for(let i = 0; i < names.length; i++) {
-              let ret = cmp(a, b, names[i]);
-              if(ret !== true) {
-                  return ret;
-              }
-          }
-          return true;
-      }
-      function cmpManyEq(a, b, names) {
-          for(let i = 0; i < names.length; i++) {
-              let name = names[i];
-              let ret = a[name].equals(b[name]);
-              if(ret !== true) {
-                  return ret;
-              }
-          }
-          return true;
-      }
-      function cmpArrays(a, b, name) {
-          a = a[name];
-          b = b[name];
-          
-          if(a.length !== b.length) {
-              return 'Mismatching sizes of ' + name + ': ' + a.length + ' != ' + b.length;
-          }
-          for(let i = 0; i < a.length; i++) {
-              ret = a[i].equals(b[i]);
-              if(ret !== true) {
-                  return '[' + i + ']:' + ret;
-              }
-          }
-          return true;
-      }
-      function cmpManyArraysSorted(a, b, names) {
-          for(let i = 0; i < names.length; i++) {
-              let name = names[i];
-              a[name] = a[name].sort((a,b) => a.compareTo(b));
-              b[name] = b[name].sort((a,b) => a.compareTo(b));
-              
-              let ret = cmpArrays(a, b, name);
-              if(ret !== true) {
-                  return name + ': ' + ret;
-              }
-          }
-          return true;
-      }
+    <script type="module">
+        import * as THREE from 'three';
+        import * as LDR from '../js/LDRLoader.js';
+        import { Generator } from '../js/LDRGenerator.js';
 
-      const EPS = 0.01;
-      function equalsEPS(a, b) {
-          return (a === 0 ? Math.abs(b) : Math.abs((a-b)/a)) <= EPS;
-      }
-      function manyEqualsEPS(a, b, names) {
-          for(let i = 0; i < names.length; i++) {
-              let name = names[i];
-              if(!equalsEPS(a[name], b[name])) {
-                  return name + ': ' + a[name] + ' != ' + b[name];
-              }
-          }
-          return true;
-      }
+        /*
+          As of LDraw Parts Update 2020-02 there are:
+          - 1125 Normal primitives
+          -  589 Hi-res primitives
+          - 1714 Total
+          Ignoring 91 Lo-res primitives as they are not currently being used in normal parts.
+         */
+        function idToUrl(id) {
+            return ['../official/p/' + id.replace('#', '%23'), // Ensure box3#8p.dat works
+            '../official/parts/' + id,
+            '../official/parts/s/' + id,
+            '../unofficial/p/' + id,
+            '../unofficial/parts/' + id,
+            '../unofficial/parts/s/' + id
+            ];
+        }
+        function cmp(a, b, name) {
+            if(a[name] === b[name]) {
+                return true;
+            }
+            return "Mismatch on " + name + ". Found '" + a[name] + "'. Generated '" + b[name] + "'";
+        }
+        function cmpMany(a, b, names) {
+            for (let i = 0; i < names.length; i++) {
+                let ret = cmp(a, b, names[i]);
+                if(ret !== true) {
+                    return ret;
+                }
+            }
+            return true;
+        }
+        function cmpManyEq(a, b, names) {
+            for (let i = 0; i < names.length; i++) {
+                let name = names[i];
+                let ret = a[name].equals(b[name]);
+                if(ret !== true) {
+                    return ret;
+                }
+            }
+            return true;
+        }
+        function cmpArrays(a, b, name) {
+            a = a[name];
+            b = b[name];
 
-      THREE.Vector3.prototype.equals = function(v) {          
-          return manyEqualsEPS(this, v, ['x', 'y', 'z']);
-      }
-          
-      THREE.Vector3.prototype.lessThan = function(v) {
-          let x1 = parseFloat(LDR.convertFloat(this.x));
-          let y1 = parseFloat(LDR.convertFloat(this.y));
-          let z1 = parseFloat(LDR.convertFloat(this.z));
-          let x2 = parseFloat(LDR.convertFloat(v.x));
-          let y2 = parseFloat(LDR.convertFloat(v.y));
-          let z2 = parseFloat(LDR.convertFloat(v.z));
-          
-          if(x1 < x2) {
-              return true;
-          }
-          else if(x1 === x2) {
-              if(y1 < y2) {
-                  return true;
-              }
-              else if(y1 === y2) {
-                  return z1 < z2;
-              }
-          }
-          return false;
-      }
+            if(a.length !== b.length) {
+                return 'Mismatching sizes of ' + name + ': ' + a.length + ' != ' + b.length;
+            }
+            for (let i = 0; i < a.length; i++) {
+                let ret = a[i].equals(b[i]);
+                if(ret !== true) {
+                    return '[' + i + ']:' + ret;
+                }
+            }
+            return true;
+        }
+        function cmpManyArraysSorted(a, b, names) {
+            for (let i = 0; i < names.length; i++) {
+                let name = names[i];
+                a[name] = a[name].sort((a, b) => a.compareTo(b));
+                b[name] = b[name].sort((a, b) => a.compareTo(b));
 
-      THREE.Vector3.prototype.compareTo = function(v) {          
-          if(this.lessThan(v)) {
-              return -1;
-          }
-          if(v.lessThan(this)) {
-              return 1;
-          }
-          return 0;
-      }
-      
-      THREE.Matrix3.prototype.equals = function(m) {
-          if(this.toLDR() !== m.toLDR()) {
-              return this.toLDR() + " != " + m.toLDR();
-          }
-          return true;
-      }
+                let ret = cmpArrays(a, b, name);
+                if(ret !== true) {
+                    return name + ': ' + ret;
+                }
+            }
+            return true;
+        }
 
-      THREE.Matrix3.prototype.compareTo = function(m) {
-          for(let i = 0; i < 9; i++) {
-	    let e1 = this.elements[i], e2 = m.elements[i];
-	    if(e1 < e2) return -1;
-	    if(e1 > e2) return 1;
-	  }
-          return 0;
-      }
-      
-      LDR.Line2.prototype.equals = function(x) {
-          let ret = cmpMany(this, x, ['c','tmp']);
-          if(ret !== true) {
-              return 'Line - ' + ret;
-          }
-          return cmpManyEq(this, x, ['p1', 'p2']);
-      }
+        const EPS = 0.01;
+        function equalsEPS(a, b) {
+            return (a === 0 ? Math.abs(b) : Math.abs((a - b) / a)) <= EPS;
+        }
+        function manyEqualsEPS(a, b, names) {
+            for (let i = 0; i < names.length; i++) {
+                let name = names[i];
+                if(!equalsEPS(a[name], b[name])) {
+                    return name + ': ' + a[name] + ' != ' + b[name];
+                }
+            }
+            return true;
+        }
 
-      function arrayCompareTo(a, b, names) {
-          for(let i = 0; i < names.length; i++) {
-              let name = names[i];
-              let ret = a[name].compareTo(b[name]);
-              if(ret !== 0) {
-                  return ret; // -1, 0 or 1
-              }
-          }
-          return 0;
-      }
+        THREE.Vector3.prototype.equals = function(v) {
+            return manyEqualsEPS(this, v, ['x', 'y', 'z']);
+        }
 
-      LDR.Line2.prototype.compareTo = function(x) {
-          return arrayCompareTo(this, x, ['p1', 'p2']);
-      }
+        THREE.Vector3.prototype.lessThan = function(v) {
+            let [x1, y1, z1] = this.toLDR().split(' ').map(Number);
+            let [x2, y2, z2] = v.toLDR().split(' ').map(Number);
 
-      LDR.Line3.prototype.equals = function(x) {
-          let ret = cmpMany(this, x, ['c','tmp','cull']);
-          if(ret !== true) {
-              return 'Triangle - ' + ret;
-          }
-          return cmpManyEq(this, x, ['p1', 'p2', 'p3']);
-      }
+            if(x1 < x2) {
+                return true;
+            }
+            else if(x1 === x2) {
+                if(y1 < y2) {
+                    return true;
+                }
+                else if(y1 === y2) {
+                    return z1 < z2;
+                }
+            }
+            return false;
+        }
 
-      LDR.Line3.prototype.compareTo = function(x) {
-          return arrayCompareTo(this, x, ['p1', 'p2', 'p3']);
-      }
+        THREE.Vector3.prototype.compareTo = function(v) {
+            if(this.lessThan(v)) {
+                return -1;
+            }
+            if(v.lessThan(this)) {
+                return 1;
+            }
+            return 0;
+        }
 
-      LDR.Line4.prototype.equals = function(x) {
-          let ret = cmpMany(this, x, ['c','tmp','cull']);
-          if(ret !== true) {
-              return 'Quad - ' + ret;
-          }
-          return cmpManyEq(this, x, ['p1', 'p2', 'p3', 'p4']);
-      }
+        THREE.Matrix3.prototype.equals = function(m) {
+            if(this.toLDR() !== m.toLDR()) {
+                return this.toLDR() + " != " + m.toLDR();
+            }
+            return true;
+        }
 
-      LDR.Line4.prototype.compareTo = function(x) {
-          return arrayCompareTo(this, x, ['p1', 'p2', 'p3', 'p4']);
-      }
+        THREE.Matrix3.prototype.compareTo = function(m) {
+            for (let i = 0; i < 9; i++) {
+                let e1 = this.elements[i], e2 = m.elements[i];
+                if(e1 < e2) return -1;
+                if(e1 > e2) return 1;
+            }
+            return 0;
+        }
 
-      // Returns true iff v-w1 is parallel with v-w2
-      function areParallel(v, w1, w2) {
-          const d1 = new THREE.Vector3(); d1.subVectors(v,w1).normalize();
-          const d2 = new THREE.Vector3(); d2.subVectors(v,w2).normalize();
-	  
-          return d1.equals(d2);
-      }
+        LDR.Line2.prototype.equals = function(x) {
+            let ret = cmpMany(this, x, ['c', 'tmp']);
+            if(ret !== true) {
+                return 'Line - ' + ret;
+            }
+            return cmpManyEq(this, x, ['p1', 'p2']);
+        }
 
-      LDR.Line5.prototype.equals = function(x) {
-          let ret = cmpMany(this, x, ['c','tmp']);
-          if(ret !== true) {
-              return 'Conditional line - c/tmp ' + ret;
-          }
-	  ret = cmpManyEq(this, x, ['p1', 'p2']);
-          if(ret !== true) {
-              return 'Conditional line - p1/p2 ' + ret;
-          }
-	  // Allow control point lines to simply be parallel:
-	  if(!(areParallel(this.p1, this.p3, x.p3) || areParallel(this.p1, this.p3, x.p4))) {
-	      return 'Conditional line - parallel control point error 1!';
-	  }
-	  if(!(areParallel(this.p1, this.p4, x.p3) || areParallel(this.p1, this.p4, x.p4))) {
-	      return 'Conditional line - parallel control point error 2!';
-	  }
-          return true;
-      }
+        function arrayCompareTo(a, b, names) {
+            for (let i = 0; i < names.length; i++) {
+                let name = names[i];
+                let ret = a[name].compareTo(b[name]);
+                if(ret !== 0) {
+                    return ret; // -1, 0 or 1
+                }
+            }
+            return 0;
+        }
 
-      LDR.Line5.prototype.compareTo = function(x) {
-          if(this.p4.lessThan(this.p3)) { // Needed for post-creation conditional line updates in some generated parts.
-              let tmp = this.p4;
-              this.p4 = this.p3;
-              this.p3 = tmp;
-          }
-          if(x.p4.lessThan(x.p3)) { // Needed for post-creation conditional line updates in some generated parts.
-              let tmp = x.p4;
-              x.p4 = x.p3;
-              x.p3 = tmp;
-          }
-          
-          return arrayCompareTo(this, x, ['p1', 'p2', 'p3', 'p4']);
-      }
+        LDR.Line2.prototype.compareTo = function(x) {
+            return arrayCompareTo(this, x, ['p1', 'p2']);
+        }
 
-      THREE.LDRPartDescription.prototype.equals = function(pd) {
-          let ret = cmpMany(this, pd, ['c','ID','cull','invertCCW','tmp']);
-          if(ret !== true) {
-              return 'Part description - ' + ret;
-          }
-          ret = cmpArrays(this, pd, 'commentLines');
-          if(ret !== true) {
-              return 'Part description - ' + ret;
-          }
-          return cmpManyEq(this, pd, ['p', 'r']);
-      }
-      
-      THREE.LDRPartDescription.prototype.compareTo = function(pd) {
-          if(this.c !== pd.c) {
-              return this.c < pd.c;
-          }
-          if(this.p.lessThan(pd.p)) {
-              return -1;
-          }
-          if(pd.p.lessThan(this.p)) {
-              return 1;
-          }
-          if(this.ID !== pd.ID) {
-              return this.ID < pd.ID ? -1 : 1;
-          }
-          return this.r.compareTo(pd.r);
-      }
+        LDR.Line3.prototype.equals = function(x) {
+            let ret = cmpMany(this, x, ['c', 'tmp', 'cull']);
+            if(ret !== true) {
+                return 'Triangle - ' + ret;
+            }
+            return cmpManyEq(this, x, ['p1', 'p2', 'p3']);
+        }
 
-      THREE.LDRStep.prototype.equals = function(s) {
-          let ret = cmp(this, s, 'rotation');
-          if(ret !== true) {
-              return ret;
-          }
-          return cmpManyArraysSorted(this, s, ['lines', 'triangles', 'quads', 'conditionalLines', 'subModels']);
-      }
+        LDR.Line3.prototype.compareTo = function(x) {
+            return arrayCompareTo(this, x, ['p1', 'p2', 'p3']);
+        }
 
-      THREE.LDRStep.prototype.addTriangle = function(c, p1, p2, p3, cull = true, invert = false, texmapPlacement = null) {
-          // Ensure triangles are ordered:
-          if(p1.lessThan(p2) && p1.lessThan(p3)) {
-              this.triangles.push(new LDR.Line3(c, p1, p2, p3, cull, invert, texmapPlacement));
-          }
-          else if(p2.lessThan(p1) && p2.lessThan(p3)) {
-              this.triangles.push(new LDR.Line3(c, p2, p3, p1, cull, invert, texmapPlacement));
-          }
-          else {
-              this.triangles.push(new LDR.Line3(c, p3, p1, p2, cull, invert, texmapPlacement));
-          }
+        LDR.Line4.prototype.equals = function(x) {
+            let ret = cmpMany(this, x, ['c', 'tmp', 'cull']);
+            if(ret !== true) {
+                return 'Quad - ' + ret;
+            }
+            return cmpManyEq(this, x, ['p1', 'p2', 'p3', 'p4']);
+        }
 
-          texmapPlacement && texmapPlacement.use();
-      }
+        LDR.Line4.prototype.compareTo = function(x) {
+            return arrayCompareTo(this, x, ['p1', 'p2', 'p3', 'p4']);
+        }
 
-      THREE.LDRPartType.prototype.equals = function(pt) {
-          let ret = cmpMany(this, pt, ['name',
-                                       'ID',
-                                       'modelDescription',
-                                       //'license',
-                                       'lastRotation',
-                                       'replacement',
-                                       //'ldraw_org', // Generated do not include the date.
-                                       'cleanSteps',
-                                       'CCW'
-                                      ]);
-          if(ret !== true) {
-              return ret;
-          }
-          ret = cmpArrays(this, pt, 'steps');
-          return ret;
-      }
-      
-      THREE.LDRStep.prototype.addQuad = function(c, p1, p2, p3, p4, cull = true, invert = false, texmapPlacement = null) {
-          // Ensure triangles are ordered:
-          if(p1.lessThan(p2) && p1.lessThan(p3) && p1.lessThan(p4)) {
-              this.quads.push(new LDR.Line4(c, p1, p2, p3, p4, cull, invert, texmapPlacement));
-          }
-          else if(p2.lessThan(p1) && p2.lessThan(p3) && p2.lessThan(p4)) {
-              this.quads.push(new LDR.Line4(c, p2, p3, p4, p1, cull, invert, texmapPlacement));
-          }
-          else if(p3.lessThan(p1) && p3.lessThan(p2) && p3.lessThan(p4)) {
-              this.quads.push(new LDR.Line4(c, p3, p4, p1, p2, cull, invert, texmapPlacement));
-          }
-          else {
-              this.quads.push(new LDR.Line4(c, p4, p1, p2, p3, cull, invert, texmapPlacement));
-          }
+        // Returns true iff v-w1 is parallel with v-w2
+        function areParallel(v, w1, w2) {
+            const d1 = new THREE.Vector3(); d1.subVectors(v, w1).normalize();
+            const d2 = new THREE.Vector3(); d2.subVectors(v, w2).normalize();
 
-          texmapPlacement && texmapPlacement.use();
-      }
+            return d1.equals(d2);
+        }
 
-      THREE.LDRStep.prototype.addLine = function(c, p1, p2, texmapPlacement = null) {
-          if(p2.lessThan(p1)) {
-              let tmp = p1;
-              p1 = p2;
-              p2 = tmp;
-          }
-          this.lines.push(new LDR.Line2(c, p1, p2, texmapPlacement));
+        LDR.Line5.prototype.equals = function(x) {
+            let ret = cmpMany(this, x, ['c', 'tmp']);
+            if(ret !== true) {
+                return 'Conditional line - c/tmp ' + ret;
+            }
+            ret = cmpManyEq(this, x, ['p1', 'p2']);
+            if(ret !== true) {
+                return 'Conditional line - p1/p2 ' + ret;
+            }
+            // Allow control point lines to simply be parallel:
+            if(!(areParallel(this.p1, this.p3, x.p3) || areParallel(this.p1, this.p3, x.p4))) {
+                return 'Conditional line - parallel control point error 1!';
+            }
+            if(!(areParallel(this.p1, this.p4, x.p3) || areParallel(this.p1, this.p4, x.p4))) {
+                return 'Conditional line - parallel control point error 2!';
+            }
+            return true;
+        }
 
-          texmapPlacement && texmapPlacement.use();    
-      }
+        LDR.Line5.prototype.compareTo = function(x) {
+            if(this.p4.lessThan(this.p3)) { // Needed for post-creation conditional line updates in some generated parts.
+                let tmp = this.p4;
+                this.p4 = this.p3;
+                this.p3 = tmp;
+            }
+            if(x.p4.lessThan(x.p3)) { // Needed for post-creation conditional line updates in some generated parts.
+                let tmp = x.p4;
+                x.p4 = x.p3;
+                x.p3 = tmp;
+            }
 
-      THREE.LDRStep.prototype.addConditionalLine = function(c, p1, p2, p3, p4, texmapPlacement = null) {
-          [p1,p2,p3,p4].forEach(p => {
-	      if(p.x === undefined || p.y === undefined || p.z === undefined) {
-		  console.warn('undefined part of point in conditional line!');
-		  console.dir(p);
-	      }
-	  });
-      
-          if(p4.lessThan(p3)) {
-              let tmp = p3;
-              p3 = p4;
-              p4 = tmp;
-          }
-          if(p2.lessThan(p1)) {
-              let tmp = p1;
-              p1 = p2;
-              p2 = tmp;
-          }
-          this.conditionalLines.push(new LDR.Line5(c, p1, p2, p3, p4, texmapPlacement));
+            return arrayCompareTo(this, x, ['p1', 'p2', 'p3', 'p4']);
+        }
 
-          texmapPlacement && texmapPlacement.use();    
-      }
+        LDR.LDRPartDescription.prototype.equals = function(pd) {
+            let ret = cmpMany(this, pd, ['c', 'ID', 'cull', 'invertCCW', 'tmp']);
+            if(ret !== true) {
+                return 'Part description - ' + ret;
+            }
+            ret = cmpArrays(this, pd, 'commentLines');
+            if(ret !== true) {
+                return 'Part description - ' + ret;
+            }
+            return cmpManyEq(this, pd, ['p', 'r']);
+        }
 
-      let charsLoaded = 0, filesLoaded = 0, filesSkipped = 0;
+        LDR.LDRPartDescription.prototype.compareTo = function(pd) {
+            if(this.c !== pd.c) {
+                return this.c < pd.c;
+            }
+            if(this.p.lessThan(pd.p)) {
+                return -1;
+            }
+            if(pd.p.lessThan(this.p)) {
+                return 1;
+            }
+            if(this.ID !== pd.ID) {
+                return this.ID < pd.ID ? -1 : 1;
+            }
+            return this.r.compareTo(pd.r);
+        }
 
-      THREE.LDRLoader.prototype.getPartType = function(id) {
-	  if(!this.partTypes.hasOwnProperty(id)) {
-	      //console.warn('Part type not found', id);
-	      return null; // Not found
-	  }
-	  let pt = this.partTypes[id];
-	  if(pt === true) {
-              return null; // Not yet loaded
-	  }
-	  return pt;
-      }
+        LDR.LDRStep.prototype.equals = function(s) {
+            let ret = cmp(this, s, 'rotation');
+            if(ret !== true) {
+                return ret;
+            }
+            return cmpManyArraysSorted(this, s, ['lines', 'triangles', 'quads', 'conditionalLines', 'subModels']);
+        }
 
-      THREE.LDRLoader.prototype.load = function(id) {
-          const urls = this.idToUrl(id);
-          if(!urls.length) {
-	      return; // No URL to load.
-          }
+        LDR.LDRStep.prototype.addTriangle = function(c, p1, p2, p3, cull = true, invert = false, texmapPlacement = null) {
+            // Ensure triangles are ordered:
+            if(p1.lessThan(p2) && p1.lessThan(p3)) {
+                this.triangles.push(new LDR.Line3(c, p1, p2, p3, cull, invert, texmapPlacement));
+            }
+            else if(p2.lessThan(p1) && p2.lessThan(p3)) {
+                this.triangles.push(new LDR.Line3(c, p2, p3, p1, cull, invert, texmapPlacement));
+            }
+            else {
+                this.triangles.push(new LDR.Line3(c, p3, p1, p2, cull, invert, texmapPlacement));
+            }
 
-          if(this.partTypes[id]) { // Already loaded
-              if(this.partTypes[id] !== true) {
-                  this.reportProgress(id);
-              }
-	      return;
-          }
-          //console.log('Loading ' + id + ' -> ' + urls.join(' or '));
+            texmapPlacement && texmapPlacement.use();
+        }
 
-          this.partTypes[id] = true; // Temporary value to prevent concurrent fetching over network.
+        LDR.LDRPartType.prototype.equals = function(pt) {
+            let ret = cmpMany(this, pt, ['name',
+                'ID',
+                'modelDescription',
+                //'license',
+                'lastRotation',
+                'replacement',
+                //'ldraw_org', // Generated do not include the date.
+                'cleanSteps',
+                'CCW'
+            ]);
+            if(ret !== true) {
+                return ret;
+            }
+            ret = cmpArrays(this, pt, 'steps');
+            return ret;
+        }
 
-          let self = this;
-          let onFileLoaded = function(text) {
-	      self.parse(text, id);
-              charsLoaded += text.length;
-              filesLoaded++;
-	      self.unloadedFiles--; // Warning - might have concurrency issue when two threads simultaneously update this!
-	      self.reportProgress(id);
-              document.getElementById('title').innerHTML = 'Checked ' + filesLoaded + ' generated part types. Skipped ' + filesSkipped + " that can't yet be generated. Combined size of original files: " + charsLoaded;
-          }
+        LDR.LDRStep.prototype.addQuad = function(c, p1, p2, p3, p4, cull = true, invert = false, texmapPlacement = null) {
+            // Ensure triangles are ordered:
+            if(p1.lessThan(p2) && p1.lessThan(p3) && p1.lessThan(p4)) {
+                this.quads.push(new LDR.Line4(c, p1, p2, p3, p4, cull, invert, texmapPlacement));
+            }
+            else if(p2.lessThan(p1) && p2.lessThan(p3) && p2.lessThan(p4)) {
+                this.quads.push(new LDR.Line4(c, p2, p3, p4, p1, cull, invert, texmapPlacement));
+            }
+            else if(p3.lessThan(p1) && p3.lessThan(p2) && p3.lessThan(p4)) {
+                this.quads.push(new LDR.Line4(c, p3, p4, p1, p2, cull, invert, texmapPlacement));
+            }
+            else {
+                this.quads.push(new LDR.Line4(c, p4, p1, p2, p3, cull, invert, texmapPlacement));
+            }
 
-          let urlID = 0;
-          let onError = function(event) {
-              urlID++;
-              if(urlID < urls.length) {
-                  self.loader.load(urls[urlID], onFileLoaded, undefined, onError);
-              }
-              else {
-                  self.unloadedFiles--; // Can not load this.
-  	          self.reportProgress(id);
-                  self.onError({message:event.currentTarget?event.currentTarget.statusText:'Error during loading', subModel:id});
-              }
-          }
+            texmapPlacement && texmapPlacement.use();
+        }
 
-          this.unloadedFiles++;
-          this.loader.load(urls[urlID], onFileLoaded, undefined, onError);
-      };
+        LDR.LDRStep.prototype.addLine = function(c, p1, p2, texmapPlacement = null) {
+            if(p2.lessThan(p1)) {
+                let tmp = p1;
+                p1 = p2;
+                p2 = tmp;
+            }
+            this.lines.push(new LDR.Line2(c, p1, p2, texmapPlacement));
 
-      function report(msg, t, cls) {
-          let div = document.createElement(t);
-          div.innerHTML = msg;
-	  div.classList.add(cls);
-          document.body.appendChild(div);
-      }
+            texmapPlacement && texmapPlacement.use();
+        }
 
-      function handleFile(id) {
-          let generated = LDR.Generator.make(id);
-	  if(!generated) {
-	      filesSkipped++;
-	      report(id, 'span', 'skipped');	      
-	      return;
-	  }
+        LDR.LDRStep.prototype.addConditionalLine = function(c, p1, p2, p3, p4, texmapPlacement = null) {
+            [p1, p2, p3, p4].forEach(p => {
+                if(p.x === undefined || p.y === undefined || p.z === undefined) {
+                    console.warn('undefined part of point in conditional line!');
+                    console.dir(p);
+                }
+            });
 
-          let ldrLoader;
-          function checkLoaded() {
-              let loaded = ldrLoader.getPartType(generated.ID);
-	      if(!loaded) {
-	        return;
-	      }
-              let cmp = loaded.equals(generated);
-              if(cmp === true) {
-                  report(generated.ID, 'span', 'passed');
-              }
-              else {
-                  console.log(generated.ID + ' Generated vs loaded:');
-                  console.log(generated.steps[0].toLDR(ldrLoader, null, true));
-                  console.dir(loaded.steps[0].toLDR(ldrLoader, null, true));
-                  report(generated.ID + ": " + cmp, 'div');                  
-              }
-          }
-          ldrLoader = new THREE.LDRLoader(checkLoaded, null, {idToUrl:idToUrl});
-          ldrLoader.load(generated.ID);
-      }
-      
-      function onFilesFileLoaded(ldr) {
-	  let dataLines = ldr.split(/(\r\n)|\n/);
-	  
-          let prefix = '';
-	  for(let i = 0; i < dataLines.length; i++) {
-	      let line = dataLines[i];
-	      
-	      if(!line)
-		  continue; // Empty line
-	      line = line.trim();
-	      
-	      if(line.endsWith('8:')) {
-		  // Files below are in sub directory. Find out which:
-		  prefix = line.endsWith('48:') ? '48\\' : '8\\';
-		  continue;
-	      }
-	      
-	      if(line.endsWith('.dat')) {
-		  handleFile(prefix + line);
-	      }
-	  }
-      }
+            if(p4.lessThan(p3)) {
+                let tmp = p3;
+                p3 = p4;
+                p4 = tmp;
+            }
+            if(p2.lessThan(p1)) {
+                let tmp = p1;
+                p1 = p2;
+                p2 = tmp;
+            }
+            this.conditionalLines.push(new LDR.Line5(c, p1, p2, p3, p4, texmapPlacement));
 
-    $(document).ready(function() {
-      let loader = new THREE.FileLoader(THREE.DefaultLoadingManager);
-      loader.load('prim.txt', onFilesFileLoaded, undefined, console.warn);        
-    });  
-  </script>
- </body>
+            texmapPlacement && texmapPlacement.use();
+        }
+
+        let charsLoaded = 0, filesLoaded = 0, filesSkipped = 0;
+
+        LDR.LDRLoader.prototype.getPartType = function(id) {
+            if(!this.partTypes.hasOwnProperty(id)) {
+                //console.warn('Part type not found', id);
+                return null; // Not found
+            }
+            let pt = this.partTypes[id];
+            if(pt === true) {
+                return null; // Not yet loaded
+            }
+            return pt;
+        }
+
+        LDR.LDRLoader.prototype.load = function(id) {
+            const urls = this.idToUrl(id);
+            if(!urls.length) {
+                return; // No URL to load.
+            }
+
+            if(this.partTypes[id]) { // Already loaded
+                if(this.partTypes[id] !== true) {
+                    this.reportProgress(id);
+                }
+                return;
+            }
+            //console.log('Loading ' + id + ' -> ' + urls.join(' or '));
+
+            this.partTypes[id] = true; // Temporary value to prevent concurrent fetching over network.
+
+            let self = this;
+            let onFileLoaded = function(text) {
+                self.parse(text, id);
+                charsLoaded += text.length;
+                filesLoaded++;
+                self.unloadedFiles--; // Warning - might have concurrency issue when two threads simultaneously update this!
+                self.reportProgress(id);
+                document.getElementById('title').innerHTML = 'Checked ' + filesLoaded + ' generated part types. Skipped ' + filesSkipped + " that can't yet be generated. Combined size of original files: " + charsLoaded;
+            }
+
+            let urlID = 0;
+            let onError = function(event) {
+                urlID++;
+                if(urlID < urls.length) {
+                    self.loader.load(urls[urlID], onFileLoaded, undefined, onError);
+                }
+                else {
+                    self.unloadedFiles--; // Can not load this.
+                    self.reportProgress(id);
+                    self.onError({ message: event.currentTarget ? event.currentTarget.statusText : 'Error during loading', subModel: id });
+                }
+            }
+
+            this.unloadedFiles++;
+            this.loader.load(urls[urlID], onFileLoaded, undefined, onError);
+        };
+
+        function report(msg, t, cls) {
+            let div = document.createElement(t);
+            div.innerHTML = msg;
+            div.classList.add(cls);
+            document.body.appendChild(div);
+        }
+
+        function handleFile(id) {
+            let generated = Generator.make(id);
+            if(!generated) {
+                filesSkipped++;
+                report(id, 'span', 'skipped');
+                return;
+            }
+
+            let ldrLoader;
+            function checkLoaded() {
+                let loaded = ldrLoader.getPartType(generated.ID);
+                if(!loaded) {
+                    return;
+                }
+                let cmp = loaded.equals(generated);
+                if(cmp === true) {
+                    report(generated.ID, 'span', 'passed');
+                }
+                else {
+                    console.log(generated.ID + ' Generated vs loaded:');
+                    console.log(generated.steps[0].toLDR(ldrLoader, null, true));
+                    console.dir(loaded.steps[0].toLDR(ldrLoader, null, true));
+                    report(generated.ID + ": " + cmp, 'div');
+                }
+            }
+            ldrLoader = new LDR.LDRLoader(checkLoaded, null, { idToUrl: idToUrl });
+            ldrLoader.load(generated.ID);
+        }
+
+        function onFilesFileLoaded(ldr) {
+            let dataLines = ldr.split(/(\r\n)|\n/);
+
+            let prefix = '';
+            for (let i = 0; i < dataLines.length; i++) {
+                let line = dataLines[i];
+
+                if(!line)
+                    continue; // Empty line
+                line = line.trim();
+
+                if(line.endsWith('8:')) {
+                    // Files below are in sub directory. Find out which:
+                    prefix = line.endsWith('48:') ? '48\\' : '8\\';
+                    continue;
+                }
+
+                if(line.endsWith('.dat')) {
+                    handleFile(prefix + line);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            let loader = new THREE.FileLoader(THREE.DefaultLoadingManager);
+            loader.load('prim.txt', onFilesFileLoaded, undefined, console.warn);
+        });
+    </script>
+</body>
+
 </html>

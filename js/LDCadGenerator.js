@@ -1,6 +1,7 @@
 'use strict';
 
 import { Line0 } from './LDRLoader.js'
+import { BL } from './pli.js'
 
 /**
 LDCad generated elements: http://www.melkert.net/LDCad/tech/meta
@@ -30,7 +31,7 @@ LDCAD.handleCommentLine = function(pt, parts) {
 
 LDCAD.handlePart = function(loader, pt) {
     if(pt.ldCadGenerated && pt.steps.length > 0) {
-        // Fix the description set Bricklink ID (LDR.BL[ID->BL]):
+        // Fix the description set Bricklink ID (BL[ID->BL]):
         // If sub models contain a shortcut, then use it:
         let step = pt.steps[0];
         for(let i = 0; i < step.subModels.length; i++) {
@@ -38,8 +39,8 @@ LDCAD.handlePart = function(loader, pt) {
             if(pt2 && pt2.ldraw_org && pt2.ldraw_org.startsWith('Shortcut')) {
                 pt.modelDescription = pt2.modelDescription;
                 let noSuffix1 = pt.ID.slice(0, -4);
-                let noSuffix2 = pt2.ID.slice(0, -4); // LDR.BL (See 32123a in pli.js)
-                LDR.BL[noSuffix1] = LDR.BL.hasOwnProperty(noSuffix2) ? LDR.BL[noSuffix2] : noSuffix2; // Ensure that LDR.BL is applied on parts, such as PF motors where BrickLink uses c01 suffixes.
+                let noSuffix2 = pt2.ID.slice(0, -4); // BL (See 32123a in pli.js)
+                BL[noSuffix1] = BL.hasOwnProperty(noSuffix2) ? BL[noSuffix2] : noSuffix2; // Ensure that BL is applied on parts, such as PF motors where BrickLink uses c01 suffixes.
                 return;
             }
         }

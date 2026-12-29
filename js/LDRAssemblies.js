@@ -1,5 +1,7 @@
 'use strict';
 
+import { Colors } from './colors.js'
+
 /*
   The assembly manager handles assemblies.
   An assemly is a part which is a collection of parts.
@@ -85,16 +87,16 @@ let AssemblyManager = function(loader) {
         // Torso part type:
         let torsoPT = new THREE.LDRPartType();
         torsoPT.name = torsoPT.ID = ID;
-        let md0 = LDR.Colors[torso.c].name + ' '; // pt.modelDescription
+        let md0 = Colors[torso.c].name + ' '; // pt.modelDescription
         let md2 = ' / '; // pt.modelDescription
 
 	if(armLeft.c === armRight.c) {
-	    md2 += LDR.Colors[armLeft.c].name + ' Arms';
+	    md2 += Colors[armLeft.c].name + ' Arms';
 	}
 	else {
-	    md2 += LDR.Colors[armLeft.c].name + ' Left Arm / ' + LDR.Colors[armRight.c].name + ' Right Arm';
+	    md2 += Colors[armLeft.c].name + ' Left Arm / ' + Colors[armRight.c].name + ' Right Arm';
 	}
-	md2 += ' / ' + LDR.Colors[hand.c].name + ' Hands';
+	md2 += ' / ' + Colors[hand.c].name + ' Hands';
 
 	let pt = loader.getPartType(torso.ID);
 	let md1;

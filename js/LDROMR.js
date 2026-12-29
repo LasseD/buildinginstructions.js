@@ -1,8 +1,10 @@
 'use strict';
 
+import { LDRLoader, Line0, LDRPartDescription } from './LDRLoader.js';
+
 /**
    For the OMR specification, see https://www.ldraw.org/article/593.html
-   This file specifies the LDR.OMR namespace and consists of a series of functions, 
+   This file specifies the OMR namespace and consists of a series of functions, 
    each returning objects with 'node' handlers to check and fix LDraw files for OMR conformity.
 
    A 'node' can be either of the following:
@@ -32,14 +34,15 @@
 
    Similarly, the functions for handlers accept the same parameters and are named 'handlePartType', 'handlePartDescription', and 'handleStep', respectively.
  */
-LDR.OMR = {};
+let OMR = {};
+let Replacements = {};
 
 /**
  Check if any part description has a part which has been replaced.
  These are identified by having the description '~Moved to <new_part>'.
  in buildinginstructions.js, the property 'replacement' is set on part types when this occurs.
  */
-LDR.OMR.UpgradeToReplacements = function(ldrLoader) {
+OMR.UpgradeToReplacements = function(ldrLoader) {
     return {
         checkers: {checkPartType:pt => (pt.replacement && pt.modelDescription) ? ['Some parts have been replaced by new versions. This action replaces these parts. Please note that some LDraw parts, such as 92013 is currently an unofficial LDraw part with 62712 being the official version of it. However, Bricklink makes a distinction between the two, and they are not available in the same colors. Applying this action can potentially make some of the parts unavailable in the intended colors when exporting the parts list to Bricklink!',pt.ID,pt.replacement] : false},
 
@@ -55,11 +58,11 @@ LDR.OMR.UpgradeToReplacements = function(ldrLoader) {
     };
 }
 
-LDR.OMR.UpgradeToPartsBasedOnYear = function(year) {    
+OMR.UpgradeToPartsBasedOnYear = function(year) {
     let RMap = {};
-    for(let id in LDR.Replacements) {
-	if(LDR.Replacements.hasOwnProperty(id)) {
-	    let obj = LDR.Replacements[id];
+    for(let id in Replacements) {
+	if(Replacements.hasOwnProperty(id)) {
+	    let obj = Replacements[id];
 	    if(obj.hasOwnProperty('phaseIn')) {
 		RMap[obj.part] = {part: id, year:obj.phaseIn};
 	    }
@@ -74,8 +77,8 @@ LDR.OMR.UpgradeToPartsBasedOnYear = function(year) {
 	    return false;
 	}
 	let id = pt.ID.substring(0, pt.ID.length-4);
-	if(LDR.Replacements.hasOwnProperty(id)) {
-	    let obj = LDR.Replacements[id];
+	if(Replacements.hasOwnProperty(id)) {
+	    let obj = Replacements[id];
 	    if(obj.year <= year) {
 		return ['In ' + year + ', LEGO had replaced some part with newer versions. This action updates parts as they were in ' + year, id+'.dat', obj.part+'.dat'];
 	    }
@@ -97,8 +100,8 @@ LDR.OMR.UpgradeToPartsBasedOnYear = function(year) {
 		return;
 	    }
 	    id = id.substring(0, id.length-4);
-            if(LDR.Replacements.hasOwnProperty(id)) {
-                let obj = LDR.Replacements[id];
+            if(Replacements.hasOwnProperty(id)) {
+                let obj = Replacements[id];
 		if(obj.year <= year) {
 		    pd.ID = obj.part + '.dat';
 		}
@@ -118,7 +121,7 @@ LDR.OMR.UpgradeToPartsBasedOnYear = function(year) {
  Check if many part descriptions are placed with precision higher than 3 decimals.
  Correct all to at most 3 decimals.
  */
-LDR.OMR.FixPlacements = function(ldrLoader) {
+OMR.FixPlacements = function(ldrLoader) {
     const ACCEPTABLE_FRACTION = 0.3;
     const MIN_TOTAL = 20;
 
@@ -165,13 +168,13 @@ LDR.OMR.FixPlacements = function(ldrLoader) {
     return {checkers:checkers, handlers:handlers, icon:'fix_placements'};
 }
 
-THREE.LDRPartDescription.prototype.toFullLDR = function(loader) {
+LDRPartDescription.prototype.toFullLDR = function(loader) {
     let pt = loader.getPartType(this.ID);
     let ret = '1 ' + this.c + ' ' + this.p.x + ' ' + this.p.y + ' ' + this.p.z + ' ' + this.r.toFullLDR() + ' ' + pt.ID + '\r\n';
     return ret;
 }
 
-THREE.Matrix3.prototype.toFullLDR = function() {
+Matrix3.prototype.toFullLDR = function() {
     let e = this.elements;
     let rowMajor = [e[0], e[3], e[6],
                     e[1], e[4], e[7],
@@ -183,7 +186,7 @@ THREE.Matrix3.prototype.toFullLDR = function() {
  Check if any author line of a sub model is not the provided argument.
  Fix any deviating author line.
  */
-LDR.OMR.FixAuthors = function(expectedAuthor) {
+OMR.FixAuthors = function(expectedAuthor) {
     let title = pt => ['This action updates the author line in the LDraw file', pt.author ? ('0 Author: ' + pt.author) : '[Missing author line]', '0 Author: ' + expectedAuthor];
 
     function checkPartType(pt) {
@@ -208,7 +211,7 @@ LDR.OMR.FixAuthors = function(expectedAuthor) {
     return {checkers:{checkPartType:checkPartType}, handlers:handlers, icon:'fix_authors'};
 }
 
-LDR.OMR.FixTyres = function(ldrLoader) {
+OMR.FixTyres = function(ldrLoader) {
     function checkPD(pd) {
 	let pt = ldrLoader.getPartType(pd.ID);
 	return pd.c == 0 && pt.isPart && pt.modelDescription && pt.modelDescription.startsWith('Tyre ');
@@ -231,7 +234,7 @@ LDR.OMR.FixTyres = function(ldrLoader) {
  Check and fix all licenses to be OMR compliant.
  All sub models and unofficial parts are affected.
  */
-LDR.OMR.FixLicenses = function() {
+OMR.FixLicenses = function() {
     const LICENSE = 'Redistributable under CC BY 4.0 : see CAreadme.txt';
 
     function title(lc) {
@@ -247,8 +250,8 @@ LDR.OMR.FixLicenses = function() {
 /**
    Set all '0 !LDRAW_ORG' lines to indicate either official or non-official as determined by the parameter.
  */
-LDR.OMR.LDrawOrgChanged = false;
-LDR.OMR.SetLDrawOrg = function(unofficial) {
+let LDrawOrgChanged = false;
+OMR.SetLDrawOrg = function(unofficial) {
     let type = unofficial ? 'Unofficial_Model' : 'Model';
     let title = "This action sets all LDRAW_ORG lines of unofficial parts to 'Unofficial_Part' and of all other to '" + type + "' ";
     if(unofficial) {
@@ -259,7 +262,7 @@ LDR.OMR.SetLDrawOrg = function(unofficial) {
     }
 
     function checkPartType(pt) {
-	if(LDR.OMR.LDrawOrgChanged) {
+	if(OMR.LDrawOrgChanged) {
 	    return false; // Only change once.
 	}
 	if(pt.isPart) {
@@ -285,7 +288,7 @@ LDR.OMR.SetLDrawOrg = function(unofficial) {
 	else {
 	    pt.ldraw_org = type;
 	}
-	LDR.OMR.LDrawOrgChanged = true;
+	OMR.LDrawOrgChanged = true;
     }
 
     return {checkers:{checkPartType:checkPartType}, handlers:{handlePartType:handlePartType}, icon:'omr_'+(unofficial?'unofficial':'official')};
@@ -303,7 +306,7 @@ LDR.OMR.SetLDrawOrg = function(unofficial) {
    for all unofficial parts.
    In bbuildinginstructions.org, the 'name' property on part types is used for both '0 FILE' and '0 Name:' lines.
  */
-LDR.OMR.StandardizeFileNames = function(setNumber, ldrLoader) {
+OMR.StandardizeFileNames = function(setNumber, ldrLoader) {
     let setNumberPrefix = setNumber + ' - ';
     let title = (pt,i,d) => ['Standardize LDraw file headers',
 			     '0 FILE ' + pt.ID + '\n0 ' + pt.modelDescription + '\n0 Name: ' + pt.name,
@@ -370,7 +373,7 @@ LDR.OMR.StandardizeFileNames = function(setNumber, ldrLoader) {
    be changed to use new colors.
    Colors involved are brown, gray and dark gray.
  */
-LDR.OMR.ColorPartsAccordingToYear = function(year, ldrLoader) {
+OMR.ColorPartsAccordingToYear = function(year, ldrLoader) {
     function transformColors(pd, map) {
         if(map.hasOwnProperty(pd.c)) {
             pd.c = map[pd.c];
@@ -403,7 +406,7 @@ LDR.OMR.ColorPartsAccordingToYear = function(year, ldrLoader) {
     }
 }    
 
-LDR.OMR.GetHeaderContent = function(pt) {
+OMR.GetHeaderContent = function(pt) {
     let theme = '';
     let keywords = [];
     let historyLines = []; // [{date,author,txt}] 
@@ -426,13 +429,13 @@ LDR.OMR.GetHeaderContent = function(pt) {
 	}
 	else if(t0 === '!HISTORY') {
 	    if(parts.length < 4) {
-		otherLines.push(new LDR.Line0('!HISTORY_LINE_TOO_SHORT ' + t));
+		otherLines.push(new Line0('!HISTORY_LINE_TOO_SHORT ' + t));
 		return;
 	    }
 
 	    let d = parts[1].match(/^([12]\d{3})-0?([1-9]|11|12)-0?([1-3]?\d)$/);
 	    if(!d) {
-		otherLines.push(new LDR.Line0('!HISTORY_LINE_DATE_PARSE_FAIL ' + t));
+		otherLines.push(new Line0('!HISTORY_LINE_DATE_PARSE_FAIL ' + t));
 		return;
 	    }
 	    let date = d[1] + '-' + (d[2].length===1?'0':'') + d[2] + '-' + (d[3].length===1?'0':'') + d[3];
@@ -441,7 +444,7 @@ LDR.OMR.GetHeaderContent = function(pt) {
 		console.dir(date);
 	    }
 	    catch(e) {
-		otherLines.push(new LDR.Line0('!HISTORY_LINE_DATE_INVALID ' + t));
+		otherLines.push(new Line0('!HISTORY_LINE_DATE_INVALID ' + t));
 		return;
 	    }
 
@@ -452,14 +455,14 @@ LDR.OMR.GetHeaderContent = function(pt) {
 	    }
 
 	    if(idx === parts.length) {
-		otherLines.push(new LDR.Line0('!HISTORY_LINE_MISSING_END_BRACKET ' + t));
+		otherLines.push(new Line0('!HISTORY_LINE_MISSING_END_BRACKET ' + t));
 	    }
 	    else if((author.startsWith('[') && author.endsWith(']')) ||
 		    (author.startsWith('{') && author.endsWith('}'))) {
 		historyLines.push({date:date, author:author, txt:parts.slice(idx).join(' ')});
 	    }
 	    else {
-		otherLines.push(new LDR.Line0('!HISTORY_LINE_AUTHOR_MALFORMED ' + t));
+		otherLines.push(new Line0('!HISTORY_LINE_AUTHOR_MALFORMED ' + t));
 	    }
 	}
 	else {
@@ -471,15 +474,15 @@ LDR.OMR.GetHeaderContent = function(pt) {
 
     historyLines = historyLines
 	.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
-	.map(obj => new LDR.Line0('!HISTORY ' + obj.date + ' ' + obj.author + ' ' + obj.txt));
+	.map(obj => new Line0('!HISTORY ' + obj.date + ' ' + obj.author + ' ' + obj.txt));
 
     return [theme, keywords, historyLines, otherLines];
 }
 
 // Fix !THEME, !KEYWORDS and !HISTORY header lines:
-LDR.OMR.FixHeaderLines = function(expectedTheme, expectedKeywords, ldrLoader) {
+OMR.FixHeaderLines = function(expectedTheme, expectedKeywords, ldrLoader) {
     function getHeaderLines(pt) {
-	let [theme, keywords, historyLines, otherLines] = LDR.OMR.GetHeaderContent(pt);
+	let [theme, keywords, historyLines, otherLines] = OMR.GetHeaderContent(pt);
 	if(expectedTheme) {
 	    theme = expectedTheme;
 	}
@@ -488,10 +491,10 @@ LDR.OMR.FixHeaderLines = function(expectedTheme, expectedKeywords, ldrLoader) {
 	}
 	let ret = [];
 	if(theme) {
-	    ret.push(new LDR.Line0('!THEME ' + theme));
+	    ret.push(new Line0('!THEME ' + theme));
 	}
 	if(keywords.length > 0) {
-	    ret.push(new LDR.Line0('!KEYWORDS ' + keywords.join(', ')));
+	    ret.push(new Line0('!KEYWORDS ' + keywords.join(', ')));
 	}
 	ret.push(...historyLines);
 	ret.push(...otherLines);
@@ -520,7 +523,7 @@ LDR.OMR.FixHeaderLines = function(expectedTheme, expectedKeywords, ldrLoader) {
     return {checkers:{checkPartType:check}, handlers:{handlePartType:handle}, icon:'headers'};
 }
 
-THREE.LDRLoader.prototype.toLDROMR = function() {
+LDRLoader.prototype.toLDROMR = function() {
     let self = this;
 
     // Part types:
@@ -548,3 +551,5 @@ THREE.LDRLoader.prototype.toLDROMR = function() {
 
     return ret;
 }
+
+export { OMR, LDRLoader, LDRPartDescription }

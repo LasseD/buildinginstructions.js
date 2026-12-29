@@ -1,6 +1,13 @@
 'use strict';
 
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { LDRPartDescription, LDRPartType, LDRStep, MeshCollector } from './LDRLoader.js';
+import { Measurer, getScreenSize } from './LDRMeasurer.js';
 import { Options } from './LDROptions.js';
+import { PLI, Annotations } from './pli.js';
+import { Algorithm } from './RectanglePacking.js';
 
 let PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
     this.loader = loader;
@@ -24,7 +31,7 @@ let PLIBuilder = function(loader, showEditor, mainModelID, canvas, renderer) {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000000);
     this.camera.position.set(10000, 7000, 10000);
     this.camera.lookAt(new THREE.Vector3());
-    this.measurer = new LDR.Measurer(this.camera);
+    this.measurer = new Measurer(this.camera);
     this.scene = new THREE.Scene(); // Will only contain one element at a time.
 }
 
@@ -40,7 +47,7 @@ PLIBuilder.prototype.getPartType = function(id) {
 	pt.mesh.add(transObject);
 
         // Set up mesh collector:
-	pt.pliMC = new LDR.MeshCollector(opaqueObject, sixteenObject, transObject);
+	pt.pliMC = new MeshCollector(opaqueObject, sixteenObject, transObject);
 	let p = new THREE.Vector3();
 	let r = new THREE.Matrix3(); r.set(1,0,0, 0,-1,0, 0,0,-1);
 	pt.generateThreePart(this.loader, 16, p, r, true, false, pt.pliMC);
@@ -80,9 +87,9 @@ PLIBuilder.prototype.renderIcon = function(partID, c, w, h) {
     this.renderer.setSize(w+1, h+1); // +1 to ensure edges are in frame in case of rounding down.
     this.updateCamera(pt.dx, pt.dy);
 
-    let composer = new THREE.EffectComposer(this.renderer);
+    let composer = new EffectComposer(this.renderer);
+    composer.addPass(new RenderPass(this.scene, this.camera));
     if(pt.pliMC.attachGlowPasses(w, h, this.scene, this.camera, composer)) { 
-        composer.addPass(new THREE.RenderPass(this.scene, this.camera));
         composer.render();
     }
     else {
@@ -124,10 +131,10 @@ PLIBuilder.prototype.createClickMap = function(step) {
 			  pliInfo[3], pliInfo[4], pliInfo[5],
 			  pliInfo[6], pliInfo[7], pliInfo[8]);
 		}
-		let step = new THREE.LDRStep();
-		step.addSubModel(new THREE.LDRPartDescription(16, new THREE.Vector3(), r,
+		let step = new LDRStep();
+		step.addSubModel(new LDRPartDescription(16, new THREE.Vector3(), r,
 							      partType.ID, true, false));
-		let pt = new THREE.LDRPartType(); // Potentially rotated PLI.
+		let pt = new LDRPartType(); // Potentially rotated PLI.
 		pt.ID = partID;
 		pt.modelDescription = partType.modelDescription;
 		pt.author = partType.author;
@@ -247,7 +254,7 @@ PLIBuilder.prototype.drawPLIForStep = function(fillHeight, step, maxWidth, maxHe
 	context.drawImage(self.renderer.domElement, x, y);
 	
         // Hack to ensure it works on Android:
-        [w, h] = LDR.getScreenSize();
+        [w, h] = getScreenSize();
         this.renderer.setSize(w, h, true);
     }
 

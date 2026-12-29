@@ -12,10 +12,10 @@ Colors.getHighContrastColor4 = function(colorID) {
     if(colorID < 0) {
         colorID = -1-colorID; // Only edge colors are of interest for high contrast.
     }
-    if(colorID === 0 || colorID === 256 || colorID === 64 || colorID === 32 || colorID === 83) {
-	return Colors.HIGH_CONTRAST_WHITE;
+    if([0, 32, 64, 75, 83, 132, 133, 256].includes(colorID)) {
+    	return Colors.HIGH_CONTRAST_WHITE;
     }
-    else if(colorID === 272 || colorID === 70) {
+    else if([70, 272].includes(colorID)) {
         return Colors.HIGH_CONTRAST_RED;
     } 
     else {
@@ -27,7 +27,7 @@ Colors.getColor4 = function(colorID) {
     const EDGE = colorID < 0;
     let colorObject = Colors[EDGE ? -1-colorID : colorID];
     if(!colorObject) {
-	throw "Unknown color: " + colorID;
+    	throw "Unknown color: " + colorID;
     }
     
     let key = EDGE ? 'EDG' : 'VAL';
@@ -46,7 +46,7 @@ Colors.getColor4 = function(colorID) {
 Colors.getColorHex = function(colorID) {
     let colorObject = Colors[colorID >= 0 ? colorID : -colorID - 1];
     if(!colorObject) {
-	throw "Unknown color: " + colorID;
+    	throw "Unknown color: " + colorID;
     }
     return colorID >= 0 ? colorObject.value : (colorObject.edge ? colorObject.edge : 0x333333);
 }
@@ -64,11 +64,11 @@ Colors.int2Hex = function(i) {
     let rgb = Colors.int2RGB(i);
     let ret = '#';
     for(let j = 0; j < 3; j++) {
-	rgb[j] = Number(rgb[j]).toString(16);
-	if(rgb[j].length == 1) {
-	    ret += '0';
-	}
-	ret += rgb[j];
+        rgb[j] = Number(rgb[j]).toString(16);
+        if(rgb[j].length == 1) {
+            ret += '0';
+        }
+        ret += rgb[j];
     }
     return ret;
 }
@@ -84,25 +84,24 @@ Colors.getLuminance = function(colorID) {
 Colors.canBeOld = false;
 
 Colors.buildLineMaterial = function(c, conditional) {
-    let color = Options.lineContrast === 0 ?
-        Colors.getHighContrastColor4(c) : Colors.getColor4(c);
+    let color = Options.lineContrast === 0 ? Colors.getHighContrastColor4(c) : Colors.getColor4(c);
 
     let uniforms = {};
     if(Colors.canBeOld) {
-	uniforms['old'] = {value: false};
+    	uniforms['old'] = {value: false};
     }
     uniforms['color'] = {type: 'v4', value: color};
 
     let ret = new THREE.RawShaderMaterial( {
-	uniforms: uniforms,
-	vertexShader: (conditional ? 
-	    Shader.createConditionalVertexShader() : 
-            Shader.createSimpleVertexShader(true, false)),
-	fragmentShader: (conditional ? 
-	    Shader.AlphaTestFragmentShader :
-	    Shader.SimpleFragmentShader),
-	transparent: false,
-	visible: true
+        uniforms: uniforms,
+        vertexShader: (conditional ? 
+            Shader.createConditionalVertexShader() : 
+                Shader.createSimpleVertexShader(true, false)),
+        fragmentShader: (conditional ? 
+            Shader.AlphaTestFragmentShader :
+            Shader.SimpleFragmentShader),
+        transparent: false,
+        visible: true
     });
 
     return ret;
@@ -114,7 +113,7 @@ Colors.buildTriangleMaterial = function(c, texmap) {
 
     let uniforms = {};
     if(Colors.canBeOld) {
-	uniforms['old'] = {value: false};
+    	uniforms['old'] = {value: false};
     }
     uniforms['color'] = {type: 'v4', value: color4};
     if(texmap) {
@@ -124,14 +123,14 @@ Colors.buildTriangleMaterial = function(c, texmap) {
     const isTrans = Colors.isTrans(c);
 
     let ret = new THREE.RawShaderMaterial({
-	uniforms: uniforms,
-	vertexShader: Shader.createSimpleVertexShader(false, texmap),
-	fragmentShader: texmap ? Shader.TextureFragmentShader : Shader.SimpleFragmentShader,
-	transparent: isTrans,
-        depthWrite: !isTrans,
-	polygonOffset: true,
-	polygonOffsetFactor: Colors.DEFAULT_POLYGON_OFFSET_FACTOR || 0.0,
-        polygonOffsetUnits: Colors.DEFAULT_POLYGON_OFFSET_UNITS || 0.01
+        uniforms: uniforms,
+        vertexShader: Shader.createSimpleVertexShader(false, texmap),
+        fragmentShader: texmap ? Shader.TextureFragmentShader : Shader.SimpleFragmentShader,
+        transparent: isTrans,
+            depthWrite: !isTrans,
+        polygonOffset: !(Colors.DEFAULT_POLYGON_OFFSET_FACTOR === false && Colors.DEFAULT_POLYGON_OFFSET_UNITS === false),
+        polygonOffsetFactor: Colors.DEFAULT_POLYGON_OFFSET_FACTOR || 2,
+        polygonOffsetUnits: Colors.DEFAULT_POLYGON_OFFSET_UNITS || 1
     });
     return ret;
 }
@@ -617,8 +616,8 @@ Colors.buildStandardMaterial = function(colorID, texmap) {
     else if(colorID === 0) {
         registerTextureListener = m => Colors.listeningMaterials.opaque.push(m);
         params.specular = 0xDFDFDF; // Increase glare
-        params.shininess = 82;
-        params.reflectivity = 0.9;
+        params.shininess = 82; // Reduce shininess
+        params.reflectivity = 0.9; // Increase reflectivity
     }
     else if(color.alpha > 0) {
         registerTextureListener = m => Colors.listeningMaterials.trans.push(m);

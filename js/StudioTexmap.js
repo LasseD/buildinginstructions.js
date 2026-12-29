@@ -1,7 +1,7 @@
 'use strict';
 
 import * as THREE from 'three'
-import { LDRLoader, LDRPartType, LDRPartDescription, LDRStep, TexmapPlacements } from './LDRLoader.js'
+import { LDRLoader, TexmapPlacement, TexmapPlacements } from './LDRLoader.js'
 
 let STUDIO = {};
 
@@ -102,8 +102,8 @@ STUDIO.handleTriangleLine = function(pt, parts) {
     let isZero = x => -1e-6 <= x && x <= 1e-6;
 
     // See if we can reuse the previous TMP:
-    if(LDR.TexmapPlacements.length > 0) {
-        let lastTmp = LDR.TexmapPlacements[TexmapPlacements.length-1];
+    if(TexmapPlacements.length > 0) {
+        let lastTmp = TexmapPlacements[TexmapPlacements.length-1];
         let [u1,v1] = lastTmp.getUV(q1);
         let [u2,v2] = lastTmp.getUV(q2);
         let [u3,v3] = lastTmp.getUV(q3);
@@ -261,13 +261,13 @@ STUDIO.handleTriangleLine = function(pt, parts) {
     let p3 = new THREE.Vector3(); p3.copy(p1); p3.addScaledVector(P2.n, p1p3);
 
     // Construct TMP:
-    let tmp = new LDR.TexmapPlacement();
+    let tmp = new TexmapPlacement();
     tmp.nextOnly = true;
     tmp.p = [p1, p2, p3];
     tmp.setPlanar();
     tmp.file = pt.ID + '.png';
-    tmp.idx = LDR.TexmapPlacements.length;
-    LDR.TexmapPlacements.push(tmp);
+    tmp.idx = TexmapPlacements.length;
+    TexmapPlacements.push(tmp);
 
     return tmp;
 }

@@ -1,8 +1,12 @@
 'use strict';
 
-LDR.LDRGeometry.prototype.buildStandardGeometries = LDR.LDRGeometry.prototype.buildGeometries;
+import * as THREE from 'three';
 
-LDR.LDRGeometry.prototype.buildBFCGeometries = function() {
+import { LDRGeometry, mergeGeometries } from './LDRGeometries.js'
+
+LDRGeometry.prototype.buildStandardGeometries = LDRGeometry.prototype.buildGeometries;
+
+LDRGeometry.prototype.buildBFCGeometries = function() {
     if(this.geometriesBuilt) {
 	return; // Already built.
     }
@@ -67,9 +71,9 @@ LDR.LDRGeometry.prototype.buildBFCGeometries = function() {
     this.geometriesBuilt = true;
 }
 
-LDR.acceptedHarlequinColors = [1, 2, 4, 5, 13, 14, 19, 22, 25, 27, 69, 71, 72, 73, 74, 77, 288, 308, 484];
+let acceptedHarlequinColors = [1, 2, 4, 5, 13, 14, 19, 22, 25, 27, 69, 71, 72, 73, 74, 77, 288, 308, 484];
 
-LDR.LDRGeometry.prototype.fromStandardPartType = function(loader, pt) {
+LDRGeometry.prototype.fromStandardPartType = function(loader, pt) {
     loader.getMainModel().IS_MAIN_MODEL = true;
     let geometries = [];
     if(pt.steps.length === 0) {
@@ -84,14 +88,14 @@ LDR.LDRGeometry.prototype.fromStandardPartType = function(loader, pt) {
         });
     }
     pt.steps.forEach(step => {
-        let g = new LDR.LDRGeometry();
+        let g = new LDRGeometry();
         g.fromStep(loader, step);
         geometries.push(g);
     });
-    this.replaceWith(LDR.mergeGeometries(geometries));
+    this.replaceWith(mergeGeometries(geometries));
 }
 
-LDR.LDRGeometry.prototype.fromHarlequinPartType = function(loader, pt) {
+LDRGeometry.prototype.fromHarlequinPartType = function(loader, pt) {
     loader.getMainModel().IS_MAIN_MODEL = true;
     let geometries = [];
     if(pt.steps.length === 0) {
@@ -99,37 +103,39 @@ LDR.LDRGeometry.prototype.fromHarlequinPartType = function(loader, pt) {
     }
     if(pt.IS_MAIN_MODEL) { // Harlequin the triangles and quads:
         pt.steps.forEach(step => {
-            let setNewColor = x => {x.oldC = x.c; x.c = LDR.acceptedHarlequinColors[Math.floor(Math.random() * LDR.acceptedHarlequinColors.length)]};
+            let setNewColor = x => {x.oldC = x.c; x.c = acceptedHarlequinColors[Math.floor(Math.random() * acceptedHarlequinColors.length)]};
             step.quads.forEach(setNewColor);
             step.triangles.forEach(setNewColor);
             step.subModels.forEach(setNewColor);
         });
     }
     pt.steps.forEach(step => {
-        let g = new LDR.LDRGeometry();
+        let g = new LDRGeometry();
         g.fromStep(loader, step);
         geometries.push(g);
     });
-    this.replaceWith(LDR.mergeGeometries(geometries));
+    this.replaceWith(mergeGeometries(geometries));
 }
 
 // Mode: 0 = normal, 1 = bfc, 2 = harlequin
-LDR.setMode = function(mode) {
+let setMode = function(mode) {
     console.log('Setting mode', mode);
     switch(mode) {
     case 0:
-        LDR.LDRGeometry.prototype.fromPartType = LDR.LDRGeometry.prototype.fromStandardPartType;
-	LDR.LDRGeometry.prototype.buildGeometries = function() {
-	    this.buildPhysicalGeometries(true);
-	}
+        LDRGeometry.prototype.fromPartType = LDRGeometry.prototype.fromStandardPartType;
+	    LDRGeometry.prototype.buildGeometries = function() {
+            this.buildPhysicalGeometries(true);
+        }
         break;
     case 1:
-        LDR.LDRGeometry.prototype.fromPartType = LDR.LDRGeometry.prototype.fromStandardPartType;
-        LDR.LDRGeometry.prototype.buildGeometries = LDR.LDRGeometry.prototype.buildBFCGeometries;
+        LDRGeometry.prototype.fromPartType = LDRGeometry.prototype.fromStandardPartType;
+        LDRGeometry.prototype.buildGeometries = LDRGeometry.prototype.buildBFCGeometries;
         break;
     case 2:
-        LDR.LDRGeometry.prototype.fromPartType = LDR.LDRGeometry.prototype.fromHarlequinPartType;
-        LDR.LDRGeometry.prototype.buildGeometries = LDR.LDRGeometry.prototype.buildStandardGeometries;
+        LDRGeometry.prototype.fromPartType = LDRGeometry.prototype.fromHarlequinPartType;
+        LDRGeometry.prototype.buildGeometries = LDRGeometry.prototype.buildStandardGeometries;
         break;
     }
 }
+
+export { LDRGeometry, setMode };
