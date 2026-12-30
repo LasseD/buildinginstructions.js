@@ -4,6 +4,14 @@
     <meta charset=utf-8>
     <title>Build sticker parts from png images</title>
     <meta name="viewport" content="width=device-width" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://threejs.org/build/three.module.js",
+          "three/addons/": "https://threejs.org/examples/jsm/"
+        }
+      }
+    </script>
     <style>
       body {
         font-family: "Arial","Helvetica",sans-serif;
@@ -78,20 +86,6 @@
     </style>
  </head>
  <body>
-    <script src="../js/jquery.min.js"></script>
-    <script src="../js/three.min.js"></script>
-    <script src="../js/OrbitControls.js"></script>
-    <script src="../js/colors.js"></script>
-    <script src="../js/ClientStorage.js"></script>
-    <script src="../js/LDROptions.js"></script>
-    <script src="../js/LDRShaders.js"></script>
-    <script src="../js/LDRColorMaterials.js"></script>
-    <script src="../js/LDRGeometries.js"></script>
-    <script src="../js/LDRLoader.js"></script>
-    <script src="../js/LDRGenerator.js"></script>
-    <script src="../js/LDRStuds.js"></script>
-    <script src="../js/StudioTexmap.js"></script>
-  
     <h1>Sticker Builder - Make parts from png images</h1>
   <div class="section">
    <span class="desc">
@@ -101,29 +95,29 @@
    </span>
    <span class="choice">
     <label for="file">PNG image:</label>
-    <input id="file" name="file" type="file" onchange="readFromFile(event);" />
+    <input id="file" name="file" type="file" />
     <br />
 
     <label for="width">Width:</label>
-    <input id="width" name="width" type="text" onchange="convert();" value="19.5" />
+    <input id="width" name="width" type="text" value="19.5" />
     <br />
 
     <label for="height">Height:</label>
-    <input id="height" name="height" type="text" onchange="convert();" value="19.5" />
+    <input id="height" name="height" type="text" value="19.5" />
     <br />
 
     <label for="thickness">Thickness (write 0 for a completely flat sticker):</label>
-    <input id="thickness" name="thickness" type="text" onchange="convert();" value="0.5" />
+    <input id="thickness" name="thickness" type="text" value="0.5" />
     <label for="box5">Use box5.dat instead of primitives</label>
-    <input id="box5" name="box5" type="checkbox" onchange="convert();" checked="checked" />
+    <input id="box5" name="box5" type="checkbox" checked="checked" />
     <br />
 
     <label for="width">Sticker file name:</label>
-    <input id="filename" name="filename" type="text" onchange="convert();" value="sticker_x.dat" />
+    <input id="filename" name="filename" type="text" value="sticker_x.dat" />
     <br />
 
     <label for="width">Description</label>
-    <input id="description" name="description" type="text" onchange="convert();" value="Sticker X - Width 19.5 - Height 19.5" />
+    <input id="description" name="description" type="text" value="Sticker X - Width 19.5 - Height 19.5" />
    </span>
 
    <div id="warnings"></div>
@@ -136,7 +130,7 @@
   <div class="section">
    <span class="choice">
      <textarea id="ldr_result" rows="10"></textarea>
-     <button onclick="copyToClipboard();">Copy File content to Clipboard</button>
+     <button id="copy" type="button">Copy File content to Clipboard</button>
      <a class="download" id="downloadContent"></a>
    </span>
   </div>
@@ -147,37 +141,41 @@
     Contact: Lasse Deleuran on <a href="mailto:lasse.deleuran@gmail.com">lasse.deleuran@gmail.com</a>.
   </div>
 
-  <script>
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LDRLoader, LDRPartDescription, LDRPartType, LDRStep, MeshCollector, TexmapPlacement, TexmapPlacements } from '../js/LDRLoader.js';
+import { Options } from '../js/LDROptions.js';
+import { Studs } from '../js/LDRStuds.js';
+
 /*
   Warnings and errors:
  */
 function resetWarningsAndErrors() {
-  $('#warnings').empty();
-  $('#errors').empty();
+  document.getElementById('warnings').replaceChildren();
+  document.getElementById('errors').replaceChildren();
 }
 function onWarning(obj) {
   let message = obj.message + ' on line ' + obj.line;
 
   console.dir(obj);
 
-  message = message.replace('<', '&lt;');
-
   var span = document.createElement('span');
   span.setAttribute('class', 'warning');
-  span.innerHTML = message;
-  $('#warnings').append(span);
+  span.textContent = message;
+  document.getElementById('warnings').append(span);
 }
 function onError(obj) {
   var span = document.createElement('span');
   span.setAttribute('class', 'error');
-  span.innerHTML = obj.message;
-  $('#errors').empty().append(span);
+  span.textContent = obj.message;
+  document.getElementById('errors').replaceChildren(span);
 }
 
 /*
   three.js rendering:
  */
-LDR.Studs.makeGenerators('', LDR.Options.studHighContrast, LDR.Options.studLogo); // Determine how to show parts.
+Studs.makeGenerators('', Options.studHighContrast, Options.studLogo); // Determine how to show parts.
 
 // Set up camera:
 var camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000000);
@@ -215,10 +213,10 @@ window.addEventListener('resize', onWindowResize, false);
 onWindowResize();
 
 // React to user input:
-let controls = new THREE.OrbitControls(camera, renderer.domElement);
+let controls = new OrbitControls(camera, renderer.domElement);
 controls.addEventListener('change', render);
 
-let ldrLoader, storage;
+let ldrLoader;
 
 function onLoad() {
     if(!ldrLoader.mainModel) {
@@ -232,7 +230,7 @@ function onLoad() {
     baseObject = new THREE.Group();
     scene.add(baseObject);
 
-    var mc = new LDR.MeshCollector(baseObject, baseObject, baseObject);
+    var mc = new MeshCollector(baseObject, baseObject, baseObject);
     ldrLoader.generate(16, mc);
 
     // Find center of drawn model:
@@ -247,11 +245,11 @@ function onLoad() {
     // Output:
     let ret = ldrLoader.getMainModel().toStudioFile(ldrLoader);
     let e = document.getElementById('ldr_result');
-    e.innerHTML = ret;
+    e.value = ret;
     e = document.getElementById('downloadContent');
     e.href = 'data:text/x-ldraw;base64,' + btoa(ret);
     e.setAttribute('download', ldrLoader.mainModel);
-    e.innerHTML = 'Click here to download ' + ldrLoader.mainModel;
+    e.textContent = 'Click here to download ' + ldrLoader.mainModel;
 }
 
 /*
@@ -261,16 +259,16 @@ let png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAsTAAALEwEAm
 function convert() {
   resetWarningsAndErrors();
 
-  let h = parseFloat($('#width')[0].value)/2;
-  let w = parseFloat($('#height')[0].value)/2;
-  let t = parseFloat($('#thickness')[0].value);
-  let useBox5 = $('#box5')[0].checked;
-  let filename = $('#filename')[0].value.toLowerCase();
-  let desc = $('#description')[0].value;
+  let h = parseFloat(document.getElementById('width').value)/2;
+  let w = parseFloat(document.getElementById('height').value)/2;
+  let t = parseFloat(document.getElementById('thickness').value);
+  let useBox5 = document.getElementById('box5').checked;
+  let filename = document.getElementById('filename').value.toLowerCase();
+  let desc = document.getElementById('description').value;
   console.log('W/L/H/UseBox5', w, h, t,useBox5);
 
   // Sticker:
-  let part = new THREE.LDRPartType();
+  let part = new LDRPartType();
   part.ID = part.name = filename;
   part.modelDescription = desc;
   part.author = 'Sticker Builder';
@@ -281,17 +279,18 @@ function convert() {
   part.CCW = true;
   part.isPart = true;
 
-  let step = new THREE.LDRStep();
+  let step = new LDRStep();
   let p1 = new THREE.Vector3(-w, -t, -h);
   let p2 = new THREE.Vector3(-w, -t, h);
   let p3 = new THREE.Vector3(w, -t, h);
   let p4 = new THREE.Vector3(w, -t, -h);
-  let tmp = new LDR.TexmapPlacement();
+  let tmp = new TexmapPlacement();
   tmp.p = [new THREE.Vector3(-w, -t, -h), new THREE.Vector3(-w, -t, h), new THREE.Vector3(w, -t, -h)]; // 3 points
   tmp.setPlanar();
   let pid = tmp.file = 'x.png';
   tmp.idx = 0;
-  LDR.TexmapPlacements = [tmp];
+  TexmapPlacements.length = 0;
+  TexmapPlacements.push(tmp);
   let mimetype = 'png';
 
   step.addQuad(16, p4, p3, p2, p1, true, false, tmp);
@@ -302,7 +301,7 @@ function convert() {
       r.set(w, 0, 0,
             0, t, 0,
             0, 0, h);
-      step.addSubModel(new THREE.LDRPartDescription(16, new THREE.Vector3(0, -t, 0), r, 'box5.dat', true, false, null));
+      step.addSubModel(new LDRPartDescription(16, new THREE.Vector3(0, -t, 0), r, 'box5.dat', true, false, null));
     }
     else {
       let p5 = new THREE.Vector3(-w, 0, -h);
@@ -337,8 +336,8 @@ function convert() {
   }
   part.addStep(step);
 
-  let idToUrl = id => ['../ldraw_parts/'+id.toLowerCase(), '../ldraw_unofficial'+id.toLowerCase()];
-  ldrLoader = new THREE.LDRLoader(onLoad, storage, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:true});
+  let idToUrl = id => ['../ldraw_parts/' + id.toLowerCase(), '../ldraw_unofficial/' + id.toLowerCase()];
+  ldrLoader = new LDRLoader(onLoad, null, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:true});
   ldrLoader.texmapDataurls.push({id:pid, mimetype:mimetype, content:png});
 
   let dataurl = 'data:image/' + mimetype + ';base64,' + png;
@@ -375,13 +374,17 @@ function readFromFile(event) {
 }
 
 function copyToClipboard() {
-  $('#ldr_result')[0].select();
+  document.getElementById('ldr_result').select();
   document.execCommand('copy');
 }
 
-$(document).ready(function() {
-  convert();
+document.getElementById('file').addEventListener('change', readFromFile);
+['width', 'height', 'thickness', 'box5', 'filename', 'description'].forEach(id => {
+  document.getElementById(id).addEventListener('change', convert);
 });
+document.getElementById('copy').addEventListener('click', copyToClipboard);
+
+convert();
   </script>
  </body>
 </html>

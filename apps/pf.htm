@@ -4,6 +4,14 @@
     <meta charset=utf-8>
     <title>Pattern Folder - Fold LDraw parts</title>
     <meta name="viewport" content="width=device-width" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://threejs.org/build/three.module.js",
+          "three/addons/": "https://threejs.org/examples/jsm/"
+        }
+      }
+    </script>
     <style>
       body {
         font-family: "Arial","Helvetica",sans-serif;
@@ -120,25 +128,6 @@
     </style>
  </head>
  <body>
-  <!-- Standard libraries -->
-  <script src="../js/jquery.min.js"></script>
-  <script src="../js/three.min.js"></script>
-  <script src="../js/OrbitControls.js"></script>
-
-  <!-- Libraries from buildinginstructions.js -->
-  <script src="../js/colors.js"></script>
-  <script src="../js/LDROptions.js"></script>
-  <script src="../js/LDRShaders.js"></script>
-  <script src="../js/LDRColorMaterials.js"></script>
-  <script src="../js/LDRGeometries.js"></script>
-  <script src="../js/LDRLoader.js"></script>
-  <script src="../js/StudioTexmap.js"></script>
-
-  <!-- Custom Pattern Folder libraries -->  
-  <script src="../js/geometry.js"></script>
-  <script src="../js/height_map.js"></script>
-  <script src="../js/maps.js"></script>
-
   <h1>Pattern Folder - Fold LDraw parts</h1>
 
   <h3>Step 1 - Select part to fold</h3>
@@ -149,14 +138,14 @@
    </span>
    <span class="choice">
     <label for="url">URL from a website</label>
-    <input id="url" name="url" type="text" onchange="readFromUrl(event);" />
+    <input id="url" name="url" type="text" />
    </span>
    <span class="choice">
     <label for="file">DAT, LDR, or MPD file</label>
-    <input id="file" name="file" type="file" onchange="readFromFile(event);" />
+    <input id="file" name="file" type="file" />
    </span>
    <span class="choice">
-    <textarea id="file_content" onkeyup="fold(null)" rows="8">0 Insert LDraw file content here. This is an example with two triangles.
+    <textarea id="file_content" rows="8">0 Insert LDraw file content here. This is an example with two triangles.
 3 2 -10 0 10  -10 0 -10  10 0 10
 3 4 -10 0 -10  10 0 -10  10 0 10
 </textarea>
@@ -191,7 +180,7 @@
    <div id="maps">
    </div>
    <span class="choice">
-    <textarea id="surface" onkeyup="fold(null)" rows="3"
+    <textarea id="surface" rows="3"
 >#Example height map. Click on the maps above or type in this field for the height map you need.
 horizontal 0
 -15 -10 -4 -1 0 0 10 15
@@ -205,10 +194,10 @@ horizontal 0
    <span class="choice">
     <div id="outputtype">
      <label for="studio">The file contains a texture. Check this box to export to Studio 2.0. Otherwise the generated file will be standard LDraw</label>
-     <input id="studio" name="studio" type="checkbox" onchange="fold(null);" />
+     <input id="studio" name="studio" type="checkbox" />
     </div>
     <textarea id="ldr_result" rows="10"></textarea>
-    <button onclick="copyToClipboard();">Copy LDraw File to Clipboard</button>
+    <button id="copy" type="button">Copy LDraw File to Clipboard</button>
     <a class="download" id="downloadContent"></a>
    </span>
   </div>
@@ -219,14 +208,20 @@ horizontal 0
     Contact: Lasse Deleuran on <a href="mailto:lasse.deleuran@gmail.com">lasse.deleuran@gmail.com</a>.
   </div>
 
-  <script>
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LDRLoader, LDRPartDescription, LDRPartType, LDRStep, MeshCollector, TexmapPlacements } from '../js/LDRLoader.js';
+import { LinearHeightMap } from './js/height_map.js';
+import { MAPS } from './js/maps.js';
+
 /*
   Warnings and errors:
  */
 let seenWarningTypes = {};
 function resetWarningsAndErrors() {
-  $('#warnings').empty();
-  $('#errors').empty();
+  document.getElementById('warnings').replaceChildren();
+  document.getElementById('errors').replaceChildren();
   seenWarningTypes = {};
 }
 function onWarning(type, message) {
@@ -240,12 +235,10 @@ function onWarning(type, message) {
     return; // Already seen.
   }
 
-  message = message.replace('<', '&lt;');
-
   let span = document.createElement('span');
   span.setAttribute('class', 'warning');
-  span.innerHTML = message;
-  $('#warnings').append(span);
+  span.textContent = message;
+  document.getElementById('warnings').append(span);
   
   seenWarningTypes[type] = true;
 }
@@ -253,8 +246,8 @@ function onError(message) {
   console.dir(message);
   let span = document.createElement('span');
   span.setAttribute('class', 'error');
-  span.innerHTML = message.message;
-  $('#errors').empty().append(span);
+  span.textContent = message.message;
+  document.getElementById('errors').replaceChildren(span);
 }
 
 /*
@@ -307,20 +300,20 @@ function showInScene() {
   }
 
   if(ldrLoader.texmapDataurls.length > 0) {
-    $('#outputtype').show();
+    document.getElementById('outputtype').style.display = '';
   }
   else {
-    $('#outputtype').hide();
+    document.getElementById('outputtype').style.display = 'none';
   }
 
   // Restructure ldrLoader:
-  let newMainModel = new THREE.LDRPartType();
+  let newMainModel = new LDRPartType();
   newMainModel.ID = newMainModel.name = MAIN_MODEL;
-  let step = new THREE.LDRStep();
+  let step = new LDRStep();
   let p = new THREE.Vector3();
   let r = new THREE.Matrix3(); r.set(1, 0, 0, 0, 1, 0, 0, 0, 1);
-  step.addSubModel(new THREE.LDRPartDescription(16, p, r, ldrLoader.mainModel, true, false));
-  step.addSubModel(new THREE.LDRPartDescription(39, p, r, 'height_map.ldr', true, false));
+  step.addSubModel(new LDRPartDescription(16, p, r, ldrLoader.mainModel, true, false));
+  step.addSubModel(new LDRPartDescription(39, p, r, 'height_map.ldr', true, false));
   newMainModel.addStep(step);
   ldrLoader.partTypes[MAIN_MODEL] = newMainModel;
   ldrLoader.mainModel = MAIN_MODEL;
@@ -339,7 +332,7 @@ function showInScene() {
   baseObject.add(sixteenObj);
   baseObject.add(transObj);
 
-  let mc = new LDR.MeshCollector(opaqueObj, sixteenObj, transObj);
+  let mc = new MeshCollector(opaqueObj, sixteenObj, transObj);
   ldrLoader.generate(16, mc);
 
   // Find center of drawn model:
@@ -353,9 +346,9 @@ function showInScene() {
   onWindowResize();
 }
 
-let idToUrl = id => ['../ldraw_parts/'+id.toLowerCase(), '../ldraw_unofficial'+id.toLowerCase()];
+let idToUrl = id => ['../ldraw_parts/' + id.toLowerCase(), '../ldraw_unofficial/' + id.toLowerCase()];
 
-THREE.LDRPartType.prototype.inline = function(loader) {
+LDRPartType.prototype.inline = function(loader) {
   if(this.inlined) {
     return; // Already inlined.
   }
@@ -400,13 +393,13 @@ THREE.LDRPartType.prototype.inline = function(loader) {
  */
 function fold(ldr) {
   resetWarningsAndErrors();
-  LDR.TexmapPlacements = [];
+  TexmapPlacements.length = 0;
 
   if(!ldr) { // Fetch from text area:
-    ldr = $('#file_content')[0].value;
+    ldr = document.getElementById('file_content').value;
   }
   else { // Update text area:
-    $('#file_content').val(ldr);
+    document.getElementById('file_content').value = ldr;
   }
 
   function onLoad() {
@@ -422,7 +415,7 @@ function fold(ldr) {
     ldrLoader.partTypes[mainModel.ID] = mainModel; // Remove everything else.
 
     // Get heightPoints from text area:
-    mapper = new LDR.LinearHeightMap($('#surface')[0].value);
+    mapper = new LinearHeightMap(document.getElementById('surface').value);
     mapper.foldPart(mainModel);
 
     let lDrawContent;
@@ -434,23 +427,23 @@ function fold(ldr) {
       lDrawContent = ldrLoader.toLDR();
     }
 
-    $('#ldr_result').val(lDrawContent);
+    document.getElementById('ldr_result').value = lDrawContent;
 
     let e = document.getElementById('downloadContent');
     e.href = 'data:text/x-ldraw;base64,' + btoa(lDrawContent);
     e.setAttribute('download', mainModel.ID);
-    e.innerHTML = 'Click here to download ' + mainModel.ID;
+    e.textContent = 'Click here to download ' + mainModel.ID;
 
     showInScene();
   }
 
-  ldrLoader = new THREE.LDRLoader(onLoad, null, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:false});
+  ldrLoader = new LDRLoader(onLoad, null, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:false});
   ldrLoader.parse(ldr, 'main.dat');
   ldrLoader.reportProgress('main.dat');
 }
 
 function setUpMaps() {
-  let mapsEle = $('#maps')[0];
+  let mapsEle = document.getElementById('maps');
   MAPS.ALL.forEach(map => map.toEle(mapsEle, fold, 195, 95));
 }
 
@@ -480,17 +473,22 @@ function readFromUrl(event) {
 }
 
 function copyToClipboard() {
-  $('#ldr_result')[0].select();
+  document.getElementById('ldr_result').select();
   document.execCommand('copy');
 }
 
-let controls = new THREE.OrbitControls(camera, renderer.domElement);
+let controls = new OrbitControls(camera, renderer.domElement);
 controls.addEventListener('change', render);
 
-$(document).ready(function() {
-  setUpMaps();
-  fold();
-});
+document.getElementById('url').addEventListener('change', readFromUrl);
+document.getElementById('file').addEventListener('change', readFromFile);
+document.getElementById('file_content').addEventListener('keyup', () => fold(null));
+document.getElementById('surface').addEventListener('keyup', () => fold(null));
+document.getElementById('studio').addEventListener('change', () => fold(null));
+document.getElementById('copy').addEventListener('click', copyToClipboard);
+
+setUpMaps();
+fold();
   </script>
  </body>
 </html>

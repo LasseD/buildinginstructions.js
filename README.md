@@ -10,17 +10,17 @@ See this project visualized on [BrickHub.org](https://brickhub.org)
 
 After copying the files in this repository, you can view:
 
-sample_physical.htm shows a 'physical' rendering of a model. It is an easy file to get started with, as it uses the "Scene" module for a simple setup.
+**sample_physical.htm** shows a 'physical' rendering of a model. It is an easy file to get started with, as it uses the "Scene" module for a simple setup.
 
-sample_view.htm for a mode detailed overview of how to use the various modules for simple rendering.
+![A physically rendered LEGO-model generated on the fly using buildinginstructions.js](https://brickhub.org/i/data/220/220.png)
 
-sample_instructions.htm for how to set up building instructions, including options for personalization and step editing. This is how instructions appear on BrickHub.org.
+**sample_view.htm** for a mode detailed overview of how to use the various modules for simple rendering.
 
-![Sample image of a the physical renderer generated on the fly using buildinginstructions.js](https://brickhub.org/i/data/220/220.png)
+**sample_instructions.htm** for how to set up building instructions, including options for personalization and step editing. This is how instructions appear on BrickHub.org.
 
-sample_partslist.htm demonstrates how to display parts lists. The example has two modes (list and grid) with additional part information when in list view and clicking small images result in larger previews with additional information. This example follows how parts lists are displayed on BrickHub.org.
+**sample_partslist.htm** demonstrates how to display parts lists. The example has two modes (list and grid) with additional part information when in list view and clicking small images result in larger previews with additional information. This example follows how parts lists are displayed on BrickHub.org.
 
-sample_part.htm provides a break down of a single part. Points highlight where lines, triangles and quads are positioned. This can be used to inspect new or existing LDraw parts.
+**sample_part.htm** provides a break down of a single part. Points highlight where lines, triangles and quads are positioned. This can be used to inspect new or existing LDraw parts.
 
 ### Standard File Structure
 
@@ -65,8 +65,7 @@ Feel free to raise issues or make pull requests. The project is in active develo
 
 buildinginstructions.js is in the Public Domain. 
 
-The LDraw library is redistributable under CCAL version 2.0 : see CAreadme.txt.
+The LDraw library is redistributable under CCAL version 4.0 : see CAreadme.txt.
 
-Three.js and OrbitControls.js use the MIT license.
+Three.js uses the MIT license.
 
-dat.GUI is licensed under Apache License 2.0

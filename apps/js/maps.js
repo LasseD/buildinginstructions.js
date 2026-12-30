@@ -1,14 +1,14 @@
 'use strict';
 
-var MAPS = {};
+let MAPS = {};
 
 MAPS.make11477 = function(scaleX, addX, scaleY, addY) {
-    var ret = [20, -16, 12.616, -15.652, 5.36, -14.604, -1.648, -12.883, -8.284, -10.51, -14.44, -7.534, -20, -4];
+    let ret = [20, -16, 12.616, -15.652, 5.36, -14.604, -1.648, -12.883, -8.284, -10.51, -14.44, -7.534, -20, -4];
     return ret.map((v, idx) => idx%2==0 ? scaleX*v+addX : scaleY*v+addY);
 }
 
 MAPS.make50950 = function(scaleX, addX, scaleY, addY) {
-    var ret = [30, 0,
+    let ret = [30, 0,
                16.95, 0.86,
                4.12, 3.41,
                -8.27, 7.61,
@@ -19,7 +19,7 @@ MAPS.make50950 = function(scaleX, addX, scaleY, addY) {
 }
 
 MAPS.make54200 = function(scaleX, addX, scaleY, addY) {
-    var ret = [-30, 8,
+    let ret = [-30, 8,
                -10, -4,
                10, -16
                ];
@@ -27,7 +27,7 @@ MAPS.make54200 = function(scaleX, addX, scaleY, addY) {
 }
 
 MAPS.make93606 = function(scaleX, addX, scaleY, addY) {
-    var ret = [40, 0,
+    let ret = [40, 0,
                19.12, 1.283576,
                -1.408,5.089527,
                -21.232, 11.358153,
@@ -37,13 +37,13 @@ MAPS.make93606 = function(scaleX, addX, scaleY, addY) {
 }
 
 MAPS.make11477Pair = function(spacers) {
-    var ret = MAPS.make11477(1, -10*spacers-20, 1, 0);
+    let ret = MAPS.make11477(1, -10*spacers-20, 1, 0);
     ret.push(...MAPS.make11477(-1, 10*spacers+20, 1, 0));
     return ret;
 }
 
 MAPS.make54200Pair = function(spacers) {
-    var ret = MAPS.make54200(1, -10*spacers-10, 1, 0);
+    let ret = MAPS.make54200(1, -10*spacers-10, 1, 0);
     ret.push(...MAPS.make54200(-1, 10*spacers+10, 1, 0));
     return ret;
 }
@@ -69,7 +69,7 @@ MAPS.Mapping = function(title, heights, horizontal, dx) {
 }
 
 MAPS.Mapping.prototype.toTxt = function() {
-    var ret = '# ' + this.title + '\n';
+    let ret = '# ' + this.title + '\n';
     if(this.horizontal)
         ret += 'horizontal ';
     else
@@ -81,12 +81,12 @@ MAPS.Mapping.prototype.toTxt = function() {
 }
 
 MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
-    var mapEle = document.createElement('div'); parent.append(mapEle);
+    let mapEle = document.createElement('div'); parent.append(mapEle);
     mapEle.setAttribute('class', 'map');
     mapEle.id = this.id;
-    var titleEle = document.createElement('span'); mapEle.append(titleEle);
+    let titleEle = document.createElement('span'); mapEle.append(titleEle);
     titleEle.setAttribute('class', 'title');
-    titleEle.innerHTML = this.title;
+    titleEle.textContent = this.title;
     const self = this;
     mapEle.addEventListener('click', function(){
             document.querySelectorAll('.map').forEach(map => map.classList.remove('map_active'));
@@ -100,12 +100,12 @@ MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
 
     // Make svg:
     const NS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(NS, 'svg'); mapEle.appendChild(svg);
+    let svg = document.createElementNS(NS, 'svg'); mapEle.appendChild(svg);
     svg.setAttribute('width', w);
     svg.setAttribute('height', h);
-    var pts = [];
-    var maxY = this.heights[1];
-    var minY = maxY;
+    let pts = [];
+    let maxY = this.heights[1];
+    let minY = maxY;
     this.heights.forEach(function(h, idx) {
             if(idx%2 == 0) { 
                 pts.push({x:h}); 
@@ -117,10 +117,10 @@ MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
             }
         });
     pts.sort((a, b) => a.x - b.x);
-    var minX = pts[0].x;
-    var maxX = pts[pts.length-1].x;
-    var scale = w / (maxX - minX);
-    var y0 = h/2 - (maxY-minY)*scale/2;
+    let minX = pts[0].x;
+    let maxX = pts[pts.length-1].x;
+    let scale = w / (maxX - minX);
+    let y0 = h/2 - (maxY-minY)*scale/2;
     pts.forEach(function(p) { // Change coordinates:
             p.x = (p.x-minX) * scale;
             p.y = (p.y-minY) * scale + y0;
@@ -128,14 +128,14 @@ MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
     maxY = (maxY-minY)*scale + y0;
 
     // Polygon with height map:
-    var poly = document.createElementNS(NS, 'polygon'); svg.append(poly);
-    var polyPts = w + " " + maxY + " " + 0 + " " + maxY;
+    let poly = document.createElementNS(NS, 'polygon'); svg.append(poly);
+    let polyPts = w + " " + maxY + " " + 0 + " " + maxY;
     pts.forEach(p => polyPts += " " + p.x + " " + p.y);
     poly.setAttribute('points', polyPts);
     
     // Lines:
-    var line = function(x1, y1, x2, y2) {
-        var ret = document.createElementNS(NS, 'line');
+    let line = function(x1, y1, x2, y2) {
+        let ret = document.createElementNS(NS, 'line');
         ret.setAttribute('x1', x1);
         ret.setAttribute('y1', y1);
         ret.setAttribute('x2', x2);
@@ -146,7 +146,7 @@ MAPS.Mapping.prototype.toEle = function(parent, fold, w, h) {
     //console.dir(pts);
 
     // Additional info:
-    var infoEle = document.createElement('span'); mapEle.append(infoEle);
+    let infoEle = document.createElement('span'); mapEle.append(infoEle);
     infoEle.setAttribute('class', 'info');
     infoEle.innerHTML = '1 x ' + (maxX-minX)/20 + (this.horizontal ? ' &#8596;' : ' &#8597;');
 }
@@ -189,3 +189,5 @@ MAPS.ALL = [
     new MAPS.Mapping('4 x 4 cylinder', MAPS.makeCyli(40, 24), false, 0),
     new MAPS.Mapping('4 x 4 cylinder', MAPS.makeCyli(40, 24), true, 0),
 ];
+
+export { MAPS };

@@ -4,6 +4,14 @@
     <meta charset=utf-8>
     <title>Studio 2 LDraw - Convert your Studio 2.0 custom parts to LDraw</title>
     <meta name="viewport" content="width=device-width" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://threejs.org/build/three.module.js",
+          "three/addons/": "https://threejs.org/examples/jsm/"
+        }
+      }
+    </script>
     <style>
       body {
         font-family: "Arial","Helvetica",sans-serif;
@@ -82,19 +90,6 @@
     </style>
  </head>
  <body>
-    <script src="../js/jquery.min.js"></script>
-    <script src="../js/three.min.js"></script>
-    <script src="../js/OrbitControls.js"></script>
-    <script src="../js/colors.js"></script>
-    <script src="../js/LDROptions.js"></script>
-    <script src="../js/LDRShaders.js"></script>
-    <script src="../js/LDRColorMaterials.js"></script>
-    <script src="../js/LDRGeometries.js"></script>
-    <script src="../js/LDRLoader.js"></script>
-    <script src="../js/LDRGenerator.js"></script>
-    <script src="../js/LDRStuds.js"></script>
-    <script src="../js/StudioTexmap.js"></script>
-  
     <h1>Studio2LDraw - Convert custom parts from Studio 2.0 to LDraw</h1>
 
     <h3>step 1 - Select the file to convert</h3>
@@ -105,10 +100,10 @@
    </span>
    <span class="choice">
     <label for="file">Upload the file here:</label>
-    <input id="file" name="file" type="file" onchange="readFromFile(event);" />
+    <input id="file" name="file" type="file" />
    </span>
    <span class="choice">
-    <textarea id="file_content" onkeyup="convert(null)" rows="8">0 FILE sample_file.ldr
+    <textarea id="file_content" rows="8">0 FILE sample_file.ldr
 0 BFC NOCERTIFY CCW
 0 PE_TEX_INFO iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH5AEYChQ1nEYzVAAAAB1pVFh0Q29tbWVudAAAAAAAQ3JlYXRlZCB3aXRoIEdJTVBkLmUHAAAAFklEQVQI12N4KqUh5fWUQcrr6VMpDQAiEgThLKLB4AAAAABJRU5ErkJggg==
 1 16 0 -24 0 1 0 0 0 1 0 0 0 1 s/3005s01.dat
@@ -130,7 +125,7 @@
    </span>
    <span class="choice">
     <label for="inline">Check this box for inlining the PNG file: </label>
-    <input id="inline" name="inline" type="checkbox" onchange="convert(null);" />
+    <input id="inline" name="inline" type="checkbox" />
    </span>
   </div>
 
@@ -142,7 +137,7 @@
    </span>
    <span class="choice">
      <textarea id="ldr_result" rows="10"></textarea>
-     <button onclick="copyToClipboard();">Copy LDraw File to Clipboard</button>
+     <button id="copy" type="button">Copy LDraw File to Clipboard</button>
      <a class="download" id="downloadContent"></a>
    </span>
   </div>
@@ -162,39 +157,43 @@
     Contact: Lasse Deleuran on <a href="mailto:lasse.deleuran@gmail.com">lasse.deleuran@gmail.com</a>.
   </div>
 
-  <script>
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LDRLoader, MeshCollector, TexmapPlacements } from '../js/LDRLoader.js';
+import { Options } from '../js/LDROptions.js';
+import { Studs } from '../js/LDRStuds.js';
+
 /*
   Warnings and errors:
  */
 function resetWarningsAndErrors() {
-  $('#warnings').empty();
-  $('#errors').empty();
+  document.getElementById('warnings').replaceChildren();
+  document.getElementById('errors').replaceChildren();
 }
 function onWarning(obj) {
   let message = obj.message + ' on line ' + obj.line;
 
   console.dir(obj);
 
-  message = message.replace('<', '&lt;');
-
   var span = document.createElement('span');
   span.setAttribute('class', 'warning');
-  span.innerHTML = message;
-  $('#warnings').append(span);
+  span.textContent = message;
+  document.getElementById('warnings').append(span);
 }
 function onError(obj) {
   console.warn(obj.message);
   console.dir(obj);
   var span = document.createElement('span');
   span.setAttribute('class', 'error');
-  span.innerHTML = obj.message;
-  $('#errors').empty().append(span);
+  span.textContent = obj.message;
+  document.getElementById('errors').replaceChildren(span);
 }
 
 /*
   three.js rendering:
  */
-LDR.Options.studLogo = 1; LDR.Studs.makeGenerators('', LDR.Options.studHighContrast, LDR.Options.studLogo);  // Determine how to show parts.
+Options.studLogo = 1; Studs.makeGenerators('', Options.studHighContrast, Options.studLogo);  // Determine how to show parts.
 
 // Set up camera:
 var camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000000);
@@ -232,7 +231,7 @@ window.addEventListener('resize', onWindowResize, false);
 onWindowResize();
 
 // React to user input:
-let controls = new THREE.OrbitControls(camera, renderer.domElement);
+let controls = new OrbitControls(camera, renderer.domElement);
 controls.addEventListener('change', render);
 
 let ldrLoader;
@@ -251,7 +250,7 @@ function onLoad() {
   baseObject = new THREE.Group();
   scene.add(baseObject);
 
-  var mc = new LDR.MeshCollector(baseObject, baseObject, baseObject);
+  var mc = new MeshCollector(baseObject, baseObject, baseObject);
   ldrLoader.generate(16, mc);
 
   // Find center of drawn model:
@@ -278,7 +277,7 @@ function onLoad() {
         let a = document.getElementById('downloadTexture');
         a.href = 'data:image/octet-stream;base64,' + content;
         a.setAttribute('download', obj.id);
-        a.innerHTML = 'Click here to download ' + obj.id;
+        a.textContent = 'Click here to download ' + obj.id;
     }
     ldrLoader.texmapDataurls.forEach(extractTexture);
   }
@@ -286,11 +285,11 @@ function onLoad() {
   // LDraw content:
   let lDrawContent = ldrLoader.toLDR();
   let e = document.getElementById('ldr_result');
-  e.innerHTML = lDrawContent;
+  e.value = lDrawContent;
   e = document.getElementById('downloadContent');
   e.href = 'data:text/x-ldraw;base64,' + btoa(lDrawContent);
   e.setAttribute('download', ldrLoader.mainModel);
-  e.innerHTML = 'Click here to download ' + ldrLoader.mainModel;
+  e.textContent = 'Click here to download ' + ldrLoader.mainModel;
 }
 
 /*
@@ -300,15 +299,15 @@ function convert(ldr) {
   resetWarningsAndErrors();
 
   if(!ldr) { // Fetch from text area:
-    ldr = $('#file_content')[0].value;
+    ldr = document.getElementById('file_content').value;
   }
   else { // Update text area:
-    $('#file_content').val(ldr);
+    document.getElementById('file_content').value = ldr;
   }
 
-  LDR.TexmapPlacements = [];
-  let idToUrl = id => ['../ldraw_parts/'+id.toLowerCase(), '../ldraw_unofficial'+id.toLowerCase()];
-  ldrLoader = new THREE.LDRLoader(onLoad, null, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:true});
+  TexmapPlacements.length = 0;
+  let idToUrl = id => ['../ldraw_parts/' + id.toLowerCase(), '../ldraw_unofficial/' + id.toLowerCase()];
+  ldrLoader = new LDRLoader(onLoad, null, {idToUrl:idToUrl, onError:onError, onWarning:onWarning, onProgress:render, saveFileLines:true});
   ldrLoader.parse(ldr, 'main.dat');
   ldrLoader.reportProgress('main.dat');
 }
@@ -322,13 +321,16 @@ function readFromFile(event) {
 }
 
 function copyToClipboard() {
-  $('#ldr_result')[0].select();
+  document.getElementById('ldr_result').select();
   document.execCommand('copy');
 }
 
-$(document).ready(function() {
-  convert();
-});
+document.getElementById('file').addEventListener('change', readFromFile);
+document.getElementById('file_content').addEventListener('keyup', () => convert(null));
+document.getElementById('inline').addEventListener('change', () => convert(null));
+document.getElementById('copy').addEventListener('click', copyToClipboard);
+
+convert();
   </script>
  </body>
 </html>
