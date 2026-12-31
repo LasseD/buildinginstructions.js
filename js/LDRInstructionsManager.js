@@ -19,7 +19,7 @@ import { StepHandler } from './LDRStepHandler.js';
 import { Studs } from './LDRStuds.js';
 import { STORAGE } from './ClientStorage.js';
 
-let InstructionsManager = function (modelUrl, modelID, modelColor, mainImage, refreshCache, baseURL, stepFromParameters, options) {
+let InstructionsManager = function (modelUrl, modelID, modelColor, mainImage, baseURL, stepFromParameters, options) {
     let startTime = new Date();
     let self = this;
     options = options || {};
@@ -27,12 +27,12 @@ let InstructionsManager = function (modelUrl, modelID, modelColor, mainImage, re
     this.showEditor = options.canEdit === true;
     this.modelID = modelID;
     this.modelColor = modelColor;
-    this.refreshCache = refreshCache || function () { };
     this.baseURL = baseURL;
     this.pliMaxWidthPercentage = options.hasOwnProperty('pliMaxWidthPercentage') ? options.pliMaxWidthPercentage : 40;
     this.pliMaxHeightPercentage = options.hasOwnProperty('pliMaxHeightPercentage') ? options.pliMaxHeightPercentage : 35;
     this.animateUIElements = options.hasOwnProperty('animateUIElements') ? options.animateUIElements : false;
     this.antialias = options.antialias !== false;
+    this.maxStepZoom = options.hasOwnProperty('maxStepZoom') ? options.maxStepZoom : 1000;
 
     Colors.canBeOld = true;
 
@@ -94,8 +94,6 @@ let InstructionsManager = function (modelUrl, modelID, modelColor, mainImage, re
     }
     let clampH = () => self.pliH = self.storagePLIH = Math.min(Math.max(self.pliH, 0), allH - 50);
     clampH();
-
-    this.lastRefresh = new Date();
 
     this.currentRotationMatrix = new THREE.Matrix4();
     this.currentRotationMatrix.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
@@ -715,20 +713,20 @@ InstructionsManager.prototype.realignModel = function (stepDiff, onRotated, onDo
 
     let [viewPortWidth, viewPortHeight] = getScreenSize();
     if (this.pliH > 0) { // Adjust for pli.
-        if (this.fillHeight()) {
+        if (this.fillHeight())
             viewPortWidth -= this.pliW;
-        }
-        else {
+        else
             viewPortHeight -= this.pliH;
-        }
     }
 
     let useAccumulatedBounds = true;
     let b = this.stepHandler.getAccumulatedBounds();
 
     let size = b.min.distanceTo(b.max);
+    // TODO: Explain 0.75 magical number below
     let viewPortSize = 0.75 * Math.sqrt(viewPortWidth * viewPortWidth + viewPortHeight * viewPortHeight);
 
+    // TODO: Explain section below
     if (size > viewPortSize) {
         useAccumulatedBounds = false;
         b = this.stepHandler.getBounds();
@@ -739,9 +737,9 @@ InstructionsManager.prototype.realignModel = function (stepDiff, onRotated, onDo
             bDiff.multiplyScalar(0.10 * (viewPortSize / size - 1));
             b.max.add(bDiff);
             b.min.sub(bDiff);
-            size = viewPortSize;
         }
     }
+
     let newPosition;
     [newPosition, this.currentRotationMatrix] = this.stepHandler.computeCameraPositionRotation(this.defaultMatrix, this.currentRotationMatrix, useAccumulatedBounds);
 
@@ -768,12 +766,10 @@ InstructionsManager.prototype.realignModel = function (stepDiff, onRotated, onDo
     let oldDefaultZoom = this.defaultZoom;
     [viewPortWidth, viewPortHeight] = getScreenSize();
     viewPortHeight -= this.topButtonsHeight;
-    if (this.fillHeight()) {
+    if (this.fillHeight())
         viewPortWidth -= newPLIW;
-    }
-    else {
+    else
         viewPortHeight -= newPLIH;
-    }
     let [allW, allH] = getScreenSize();
     let scaleX = allW / viewPortWidth * 1.1; // 1.1 to scale down a bit
     let scaleY = allH / viewPortHeight * 1.1;
@@ -784,6 +780,8 @@ InstructionsManager.prototype.realignModel = function (stepDiff, onRotated, onDo
         this.defaultZoom = 2 * this.camera.zoom / (dy * scaleY);
     }
     let newDefaultZoom = this.defaultZoom;
+    if(newDefaultZoom > this.maxStepZoom)
+        newDefaultZoom = this.maxStepZoom;
     let zoomChanges = oldDefaultZoom !== newDefaultZoom;
 
     function finalize() {
@@ -800,10 +798,6 @@ InstructionsManager.prototype.realignModel = function (stepDiff, onRotated, onDo
         self.updateCameraZoom();
         self.render();
         onDone && onDone(); onDone = false;
-        if (new Date() - self.lastRefresh > 1000 * 60) {
-            self.refreshCache();
-            self.lastRefresh = new Date();
-        }
     }
 
     let animationID;

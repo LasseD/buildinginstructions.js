@@ -138,10 +138,11 @@
       animateUIElements: true,
       timestamp: '1970-01-01 00:00:00', // Ensure that model can be retrieved from InstancedDB if no later version is available. Used by ClientStorage.js
       cleanUpPrimitivesAndSubParts: true,
-      step: step
+      step: step,
+      maxStepZoom: 10
     };
 
-    manager = new InstructionsManager(model, '#', color, null, () => { }, baseURL, step, options);
+    manager = new InstructionsManager(model, '#', color, null, baseURL, step, options);
   </script>
 </body>
 
