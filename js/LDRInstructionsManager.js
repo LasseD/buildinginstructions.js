@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutlinePass } from './OutlinePass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
@@ -459,14 +459,12 @@ InstructionsManager.prototype.hasSelectedObject = function (idx) {
 
 InstructionsManager.prototype.render = function () {
     if (this.composer) {
-        if (this.outlinePass !== null) {
+        if (this.outlinePass !== null)
             this.outlinePass.selectedObjects = this.selectedObjects;
-        }
         this.composer.render();
     }
-    else {
+    else
         this.renderer.render(this.scene, this.camera);
-    }
 }
 
 InstructionsManager.prototype.setBackgroundColor = function (c) {
@@ -480,12 +478,10 @@ InstructionsManager.prototype.buildOutlinePass = function (w, h) {
     this.outlinePass.hiddenEdgeColor.set('#000000');
     this.outlinePass.edgeStrength = 20;
 
-    if (Options.showOldColors === 0) {
-        this.outlinePass.visibleEdgeColor.set('#200000');
-    }
-    else {
-        this.outlinePass.visibleEdgeColor.set('#20F000');
-    }
+    if (Options.showOldColors === 0)
+        this.outlinePass.visibleEdgeColor.setHex(0x200000, THREE.LinearSRGBColorSpace);
+    else
+        this.outlinePass.visibleEdgeColor.setHex(0x20F000, THREE.LinearSRGBColorSpace);
 }
 
 InstructionsManager.prototype.onWindowResize = function (force) {
